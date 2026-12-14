@@ -11,25 +11,21 @@
     "dev": "vite --host 0.0.0.0",
     "build": "vite build",
     "build:staging": "vite build --mode staging",
-    "lint": "eslint",
-    "typecheck": "node node_modules/typescript-7/bin/tsc"
+    "lint": "oxlint src",
+    "typecheck": "tsc"
   },
   "dependencies": {
     "@fortawesome/fontawesome-free": "7.3.1",
     "@popperjs/core": "2.11.8",
     "bootstrap": "5.3.9",
-    "mapbox-gl": "3.35.0"
+    "mapbox-gl": "3.36.1"
   },
   "devDependencies": {
-    "@eslint/js": "10.0.1",
     "@types/bootstrap": "5.2.11",
     "@types/cloudflare-turnstile": "0.2.2",
-    "@typescript-eslint/parser": "8.73.0",
-    "eslint": "10.15.0",
-    "globals": "17.14.0",
+    "oxlint": "1.97.0",
     "sass": "1.108.2",
-    "typescript": "npm:@typescript/typescript6@6.0.2",
-    "typescript-7": "npm:typescript@7.0.2",
-    "vite": "8.3.8"
+    "typescript": "7.0.2",
+    "vite": "8.4.1"
   }
 }

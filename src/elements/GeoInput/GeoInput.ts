@@ -83,7 +83,7 @@ export default class GeoInput extends HTMLElement {
   toggleTrees = async () => {
     if (!this.map.getSource(SOURCE_ID)) {
       // Never show a source's trees on the form map: only trees from the main tree list
-      const { sourceUrl, ...filters } = window.Arbolado.dataSource.filters
+      const { ...filters } = window.Arbolado.dataSource.filters
       await window.Arbolado.dataSource.loadTrees(this.map, SOURCE_ID, CLUSTER_MAX_ZOOM, filters)
     }
     if (this.treesToggle.checked) {
