@@ -167,16 +167,13 @@ export default class SpeciesSelect extends HTMLElement {
 
   private handleInput() {
     const searchTerm = normalize(this.inputElement.value)
-    this.filtered = window.Arbolado.species?.filter((species) => {
-      return (
-        species.url !== EMPTY_PLANTER_URL && (
-          normalize(species.nombre_comun ?? '').includes(searchTerm) ||
-          normalize(species.nombre_cientifico).includes(searchTerm)
-        )
-      )
-    }) ?? []
-    this.listElement.innerHTML = ''
-    this.filtered.map((species, index) => this.addSpeciesOption(species, index))
+    const matches = (species: Species) => (
+      normalize(species.nombre_comun ?? '').includes(searchTerm) ||
+      normalize(species.nombre_cientifico).includes(searchTerm)
+    )
+    const species = window.Arbolado.species?.filter((species) => species.url !== EMPTY_PLANTER_URL && matches(species)) ?? []
+    // Keep the "no selection" option (e.g. "Todas" / "Otro") when the search is empty or matches its label
+    this.renderSpecies(matches(this.noSelectionElement) ? [this.noSelectionElement, ...species] : species)
   }
 
   private updateBtnLabel() {
