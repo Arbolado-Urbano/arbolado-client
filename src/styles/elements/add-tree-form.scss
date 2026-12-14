@@ -1,0 +1,8 @@
+// The camera button only makes sense on touch devices: on desktop the capture attribute is ignored and it would open a regular file picker
+.add-tree-form__camera-btn {
+  display: none;
+
+  @media (pointer: coarse) {
+    display: inline-block;
+  }
+}

@@ -42,8 +42,10 @@ export default class AddTreeForm extends HTMLElement {
   private censusEmailError: HTMLDivElement
   private rememberInput: HTMLInputElement
   private speciesImagesInput: HTMLInputElement
+  private speciesImagesCameraInput: HTMLInputElement
   private speciesImagesPreviews: HTMLUListElement
   private imagesInput: HTMLInputElement
+  private imagesCameraInput: HTMLInputElement
   private imagesPreviews: HTMLUListElement
   private selectedSpeciesImages: { image: File, type: ImageType }[] = []
   private selectedImages: File[] = []
@@ -64,7 +66,6 @@ export default class AddTreeForm extends HTMLElement {
     this.reset = this.reset.bind(this)
     this.submit = this.submit.bind(this)
     this.identifySpecies = this.identifySpecies.bind(this)
-    this.processSpeciesImages = this.processSpeciesImages.bind(this)
     this.goToFirstStep = this.goToFirstStep.bind(this)
 
     this.captchaWidget = document.querySelector('[js-captcha-widget]') as Captcha
@@ -81,7 +82,9 @@ export default class AddTreeForm extends HTMLElement {
     this.speciesManualInput = this.querySelector('[js-input=species-manual]') as HTMLInputElement
     this.speciesImagesPreviews = this.querySelector('[js-species-images]') as HTMLUListElement
     this.speciesImagesInput = this.querySelector('[js-input="species-images[]"]') as HTMLInputElement
+    this.speciesImagesCameraInput = this.querySelector('[js-input="species-images-camera"]') as HTMLInputElement
     this.imagesInput = this.querySelector('[js-input="images[]"]') as HTMLInputElement
+    this.imagesCameraInput = this.querySelector('[js-input="images-camera"]') as HTMLInputElement
     this.imagesPreviews = this.querySelector('[js-images]') as HTMLUListElement
     this.emailInput = this.querySelector('[js-input=email]') as HTMLInputElement
     this.nameInput = this.querySelector('[js-input=name]') as HTMLInputElement
@@ -143,8 +146,10 @@ export default class AddTreeForm extends HTMLElement {
       this.codeInput.setAttribute('required', 'true')
     })
 
-    this.speciesImagesInput.addEventListener('change', this.processSpeciesImages)
-    this.imagesInput.addEventListener('change', () => this.processImages())
+    this.speciesImagesInput.addEventListener('change', () => this.processSpeciesImages(this.speciesImagesInput))
+    this.speciesImagesCameraInput.addEventListener('change', () => this.processSpeciesImages(this.speciesImagesCameraInput))
+    this.imagesInput.addEventListener('change', () => this.processImages(this.imagesInput))
+    this.imagesCameraInput.addEventListener('change', () => this.processImages(this.imagesCameraInput))
 
     this.submitBtn.addEventListener('click', () => this.submit())
 
@@ -368,6 +373,7 @@ export default class AddTreeForm extends HTMLElement {
     this.imagesPreviews.innerHTML = ''
     this.selectedSpeciesImages = []
     this.selectedImages = []
+    this.setSpeciesImagesDisabled(false)
     STEP_LABELS.forEach((stepId, index) => {
       this.steps[stepId].classList.remove('was-validated')
       if (index === 0) { return }
@@ -378,23 +384,30 @@ export default class AddTreeForm extends HTMLElement {
     await this.goToFirstStep()
   }
 
-  private processSpeciesImages() {
+  /** Adds the images selected on the given input (gallery or camera) to the species identification images */
+  private processSpeciesImages(input: HTMLInputElement) {
     // Remove the is-invalid class for the image input when an image is selected in case it's there
-    if (this.speciesImagesInput.value) this.speciesImagesInput.classList.remove('is-invalid')
-    const imageFiles = this.speciesImagesInput.files
+    if (input.value) this.speciesImagesInput.classList.remove('is-invalid')
+    const imageFiles = input.files
     if (!imageFiles) return
     for (let index = 0; index < imageFiles.length; index++) {
       if (this.selectedSpeciesImages.length >= 5) break
       const imageFile = imageFiles[index]
       this.selectedSpeciesImages.push({ image: imageFile, type: 'auto' })
     }
-    this.speciesImagesInput.value = ''
-    if (this.selectedSpeciesImages.length >= 5) {
-      this.querySelector('[js-species-image-btn]')?.setAttribute('disabled', 'disabled')
-      this.querySelector('[js-species-image-btn]')?.classList.add('disabled')
-      this.speciesImagesInput.setAttribute('disabled', 'disabled')
-    }
+    input.value = ''
+    if (this.selectedSpeciesImages.length >= 5) this.setSpeciesImagesDisabled(true)
     this.renderSpeciesImages()
+  }
+
+  /** Enables or disables the species images buttons and inputs (used to enforce the max number of images) */
+  private setSpeciesImagesDisabled(disabled: boolean) {
+    this.querySelectorAll('[js-species-image-btn]').forEach((btn) => {
+      btn.toggleAttribute('disabled', disabled)
+      btn.classList.toggle('disabled', disabled)
+    })
+    this.speciesImagesInput.toggleAttribute('disabled', disabled)
+    this.speciesImagesCameraInput.toggleAttribute('disabled', disabled)
   }
 
   private renderSpeciesImages() {
@@ -418,20 +431,19 @@ export default class AddTreeForm extends HTMLElement {
       }
       speciesImageWrapper.querySelector('[js-remove]')?.addEventListener('click', () => {
         this.selectedSpeciesImages.splice(index, 1)
-        this.querySelector('[js-species-image-btn]')?.removeAttribute('disabled')
-        this.querySelector('[js-species-image-btn]')?.classList.remove('disabled')
-        this.speciesImagesInput.removeAttribute('disabled')
+        this.setSpeciesImagesDisabled(false)
         this.renderSpeciesImages()
       })
       this.speciesImagesPreviews.append(speciesImageWrapper)
     }
   }
 
-  private processImages() {
-    const imageFiles = this.imagesInput.files
+  /** Adds the images selected on the given input (gallery or camera) to the tree images */
+  private processImages(input: HTMLInputElement) {
+    const imageFiles = input.files
     if (imageFiles) this.selectedImages.push(...imageFiles)
     // Clear the input so the same file can be selected again and new selections add to the existing ones
-    this.imagesInput.value = ''
+    input.value = ''
     this.renderImages()
   }
 

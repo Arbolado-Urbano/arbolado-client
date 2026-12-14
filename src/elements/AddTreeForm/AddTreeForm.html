@@ -129,8 +129,14 @@
           <div class="mb-3">
             <ul class="list-unstyled row" js-images>
             </ul>
-            <label for="form-images" class="form-label">Fotos del árbol (opcional)</label>
-            <input class="form-control" type="file" id="form-images" name="images[]" js-input="images[]" accept="image/*" multiple autocomplete="off">
+            <span class="form-label d-block">Fotos del árbol (opcional)</span>
+            <div class="d-flex flex-wrap gap-2">
+              <!-- Some Android versions don't offer the camera on multiple image inputs, so a separate capture input is provided on touch devices -->
+              <label for="form-images-camera" class="btn btn-primary add-tree-form__camera-btn"><i class="fa-solid fa-camera"></i> Tomar foto</label>
+              <input class="d-none" type="file" id="form-images-camera" js-input="images-camera" accept="image/*" capture="environment" autocomplete="off">
+              <label for="form-images" class="btn btn-primary"><i class="fa-solid fa-images"></i> Elegir fotos</label>
+              <input class="d-none" type="file" id="form-images" name="images[]" js-input="images[]" accept="image/*" multiple autocomplete="off">
+            </div>
           </div>
         </form>
         <!-- Paso 4: Identificación de especie -->
@@ -176,8 +182,13 @@
                   </div>
                   <ul class="list-unstyled row" js-species-images>
                   </ul>
-                  <label for="form-species-images" class="btn btn-primary" aria-describedby="form-species-images-help" js-species-image-btn>Agregar fotos</label>
-                  <input class="d-none" type="file" id="form-species-images" name="species-images[]" js-input="species-images[]" accept="image/*" multiple autocomplete="off">
+                  <div class="d-flex flex-wrap gap-2">
+                    <!-- Some Android versions don't offer the camera on multiple image inputs, so a separate capture input is provided on touch devices -->
+                    <label for="form-species-images-camera" class="btn btn-primary add-tree-form__camera-btn" aria-describedby="form-species-images-help" js-species-image-btn><i class="fa-solid fa-camera"></i> Tomar foto</label>
+                    <input class="d-none" type="file" id="form-species-images-camera" js-input="species-images-camera" accept="image/*" capture="environment" autocomplete="off">
+                    <label for="form-species-images" class="btn btn-primary" aria-describedby="form-species-images-help" js-species-image-btn><i class="fa-solid fa-images"></i> Elegir fotos</label>
+                    <input class="d-none" type="file" id="form-species-images" name="species-images[]" js-input="species-images[]" accept="image/*" multiple autocomplete="off">
+                  </div>
                 </div>
                 <div class="container">
                   <div class="row gap-1 gap-lg-3">
