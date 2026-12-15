@@ -108,7 +108,7 @@ export default class TreeModal extends HTMLElement {
       link: { element: this.querySelector('[js-tree-data="link"]') as HTMLAnchorElement },
     }
     this.loadTreeFromURL()
-    window.addEventListener('popstate', () => this.loadTreeFromURL())
+    document.addEventListener('arbolado:url/change', () => this.loadTreeFromURL())
     this.addEventListener('focusout', this.handleFocusOut)
     this.addEventListener('keydown', this.handleKeyDown)
     document.addEventListener('arbolado:overlay/click', () => this.close())
@@ -134,7 +134,7 @@ export default class TreeModal extends HTMLElement {
     this.open = false
     window.Arbolado.toggleOverlay(false)
     if (updateURL) {
-      if (this.previousUrl) history.pushState(null, '', this.previousUrl)
+      if (this.previousUrl) window.Arbolado.pushHistory(this.previousUrl)
       else window.Arbolado.pushURL('/')
     }
   }
@@ -301,8 +301,7 @@ export default class TreeModal extends HTMLElement {
 
       if (updateURL) {
         if (!wasOpen) this.previousUrl = window.location.toString()
-        const url = `${window.location.protocol}//${window.location.host}${treeLink}`
-        history.pushState(null, '', url)
+        window.Arbolado.pushHistory(`${window.location.protocol}//${window.location.host}${treeLink}`)
       }
 
       window.Arbolado.emitEvent(this, 'arbolado:tree/displayed', { tree })

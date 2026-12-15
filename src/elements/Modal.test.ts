@@ -32,6 +32,13 @@ const render = () => {
   }
 }
 
+/**
+ * Waits for the next navigation back or forth.
+ *
+ * @return Promise that resolves on the next popstate event.
+ */
+const popState = () => new Promise(resolve => window.addEventListener('popstate', resolve, { once: true }))
+
 describe('Modal', () => {
   beforeEach(async () => {
     await setupArbolado()
@@ -166,6 +173,58 @@ describe('Modal', () => {
     expect(dialog.open).toBe(true)
     expect(dialog.classList).toContain('show')
     expect(dialog.classList).not.toContain('hiding')
+  })
+
+  describe('history', () => {
+    it('adds a history entry with the same URL when opened, and closes when going back', async () => {
+      const { modal } = render()
+      const url = location.href
+      const length = history.length
+      modal.show()
+      expect(history.length).toBe(length + 1)
+      expect(history.state?.modal).toBeTruthy()
+      expect(location.href).toBe(url)
+      history.back()
+      await popState()
+      expect(modal.open).toBe(false)
+    })
+
+    it('removes its history entry when closed some other way', async () => {
+      const { modal, closeBtn } = render()
+      modal.show()
+      const entry = history.state.modal
+      const back = vi.spyOn(history, 'back')
+      closeBtn.click()
+      expect(back).toHaveBeenCalledOnce()
+      await popState()
+      expect(history.state?.modal).not.toBe(entry)
+    })
+
+    it("doesn't go back when its entry was replaced by navigating from it", () => {
+      const { modal } = render()
+      modal.show()
+      window.Arbolado.pushHistory('/especie/citrus-limon')
+      const back = vi.spyOn(history, 'back')
+      modal.hide()
+      expect(back).not.toHaveBeenCalled()
+      expect(location.pathname).toBe('/especie/citrus-limon')
+    })
+
+    it('stays open when going back closes a modal opened over it', async () => {
+      const { modal } = render()
+      document.body.insertAdjacentHTML('beforeend', `
+        <arbolado-modal js-modal="other">
+          <dialog js-dialog><div js-modal-content></div></dialog>
+        </arbolado-modal>
+      `)
+      const other = document.querySelector('[js-modal="other"]') as Modal
+      modal.show()
+      other.show()
+      history.back()
+      await popState()
+      expect(other.open).toBe(false)
+      expect(modal.open).toBe(true)
+    })
   })
 
   it('closes and stops listening to its open buttons when removed', () => {

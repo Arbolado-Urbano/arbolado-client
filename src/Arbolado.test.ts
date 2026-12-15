@@ -129,13 +129,30 @@ describe('Arbolado', () => {
       expect(arbolado.dataSource.filters).toEqual({})
     })
 
-    it('updates queryParams and emits an event on popstate', () => {
-      const listener = vi.fn()
-      document.addEventListener('arbolado:queryParams/update', listener)
+    it('updates queryParams and emits an event when navigating to another URL', () => {
+      const emit = vi.spyOn(arbolado, 'emitEvent')
       history.pushState(null, '', '/?user_sabores=1')
       window.dispatchEvent(new PopStateEvent('popstate'))
       expect(arbolado.queryParams.get('user_sabores')).toBe('1')
-      expect(listener).toHaveBeenCalled()
+      expect(emit).toHaveBeenCalledExactlyOnceWith(document, 'arbolado:url/change')
+    })
+
+    it('ignores navigating to an entry with the same URL', () => {
+      const emit = vi.spyOn(arbolado, 'emitEvent')
+      history.pushState({ modal: 'test' }, '', location.href)
+      window.dispatchEvent(new PopStateEvent('popstate'))
+      expect(emit).not.toHaveBeenCalled()
+    })
+
+    it('pushHistory replaces the entry of an open modal instead of adding one', () => {
+      history.pushState({ modal: 'test' }, '', location.href)
+      const length = history.length
+      arbolado.pushHistory('/especie/citrus-limon')
+      expect(history.length).toBe(length)
+      expect(history.state).toBeNull()
+      expect(location.pathname).toBe('/especie/citrus-limon')
+      arbolado.pushHistory('/')
+      expect(history.length).toBe(length + 1)
     })
   })
 

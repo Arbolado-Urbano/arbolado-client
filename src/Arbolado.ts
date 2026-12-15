@@ -19,6 +19,8 @@ export default class Arbolado {
   species?: Species[]
   queryParams: URLSearchParams
   dataSource = new Datasource()
+  /** URL last pushed or navigated to, to tell real URL changes from history entries that only modals add. */
+  private url = window.location.href
   /** Number of tasks currently loading: the loader stays visible until all of them are done. */
   private loadingCount = 0
 
@@ -27,10 +29,7 @@ export default class Arbolado {
     this.overlay = document.querySelector('[js-overlay]') as HTMLElement
     this.queryParams = new URLSearchParams(window.location.search)
     document.addEventListener('keydown', this.handleEsc.bind(this))
-    window.addEventListener('popstate', () => {
-      this.queryParams = new URLSearchParams(window.location.search)
-      this.emitEvent(document, 'arbolado:queryParams/update')
-    })
+    window.addEventListener('popstate', this.handlePopState)
     this.overlay.addEventListener('click', () => this.emitEvent(document, 'arbolado:overlay/click'))
   }
 
@@ -64,16 +63,45 @@ export default class Arbolado {
     }
   }
 
+  /**
+   * Adds a URL to the history. If the current entry is an open modal's (see Modal), it's replaced instead, so that
+   * going back from the new URL skips the modal, which closes anyway.
+   *
+   * @param url - URL to navigate to.
+   */
+  pushHistory = (url: string) => {
+    if (history.state?.modal) history.replaceState(null, '', url)
+    else history.pushState(null, '', url)
+    this.url = window.location.href
+  }
+
+  /**
+   * Adds a path to the history, with the current query params.
+   *
+   * @param path - Path to navigate to.
+   */
   pushURL = (path: string) => {
     let queryParams = ''
     if (this.queryParams.toString()) queryParams = `?${this.queryParams.toString()}`
-    const url = `${window.location.protocol}//${window.location.host}${path}${queryParams}`
-    history.pushState(null, '', url)
+    this.pushHistory(`${window.location.protocol}//${window.location.host}${path}${queryParams}`)
   }
 
+  /**
+   * Adds the current path with the current query params to the history.
+   */
   pushQueryParams = () => {
-    const url = `${window.location.protocol}//${window.location.host}${window.location.pathname}?${this.queryParams.toString()}`
-    history.pushState(null, '', url)
+    this.pushHistory(`${window.location.protocol}//${window.location.host}${window.location.pathname}?${this.queryParams.toString()}`)
+  }
+
+  /**
+   * Emits `arbolado:url/change` when navigating back or forth changes the URL. Entries that only differ in their state
+   * (the ones modals add) are ignored.
+   */
+  private handlePopState = () => {
+    if (window.location.href === this.url) return
+    this.url = window.location.href
+    this.queryParams = new URLSearchParams(window.location.search)
+    this.emitEvent(document, 'arbolado:url/change')
   }
 
   fetch = async (url: string, options?: fetchOptions) => {

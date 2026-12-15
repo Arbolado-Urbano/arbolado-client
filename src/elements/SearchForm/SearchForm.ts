@@ -50,7 +50,7 @@ export default class SearchForm extends HTMLElement {
       document.addEventListener('arbolado:species/loaded', () => this.updateFormValues())
     }
     // Update the form values if the user navigates back/forth trough the session's history
-    document.addEventListener('arbolado:queryParams/update', () => this.updateFormValues())
+    document.addEventListener('arbolado:url/change', () => this.updateFormValues())
     // Disable all filters if empty planter has been selected
     this.species.addEventListener('arbolado:species/change', this.handleSpeciesChange)
   }

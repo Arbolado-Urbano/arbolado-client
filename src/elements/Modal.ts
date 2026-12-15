@@ -5,8 +5,13 @@
  *
  * The dialog is modal: it goes to the top layer and the rest of the page is inert. Whatever has to show on top of it
  * goes in the top layer too, after it (the loader and alerts are popovers), or inside it (the captcha).
+ *
+ * Opening it adds a history entry with the same URL, so that going back closes it. Closing it any other way goes back
+ * to remove that entry. Navigating from an open modal replaces its entry (see Arbolado's pushHistory).
  */
 export default class Modal extends HTMLElement {
+  /** Counter for the history entries' IDs. */
+  private static historyCount = 0
   /** Name of the modal, from the `js-modal` attribute. Matches its open buttons. */
   private label!: string
   /** The dialog element. */
@@ -17,6 +22,8 @@ export default class Modal extends HTMLElement {
   private isOpen = false
   /** Whether the last pointer press started outside the content, so that drags out of it don't close the modal. */
   private pressedOutside = true
+  /** ID of the history entry added when the modal was last opened. */
+  private historyId = ''
   /** Whether the element has been set up: connectedCallback runs again every time it's moved. */
   private initialized = false
 
@@ -32,14 +39,17 @@ export default class Modal extends HTMLElement {
     this.handleClick = this.handleClick.bind(this)
     this.handleCancel = this.handleCancel.bind(this)
     this.handleClose = this.handleClose.bind(this)
+    this.handlePopState = this.handlePopState.bind(this)
   }
 
   /**
-   * Listens to the open buttons and, the first time the element is connected, finds the dialog and wires up its buttons.
+   * Listens to the open buttons and the history and, the first time the element is connected, finds the dialog and
+   * wires up its buttons.
    */
   connectedCallback() {
     // Delegated, so open buttons rendered later (e.g. by other elements) work too. Removed on disconnect
     document.addEventListener('click', this.handleOpenClick)
+    window.addEventListener('popstate', this.handlePopState)
     if (this.initialized) return
     this.initialized = true
     this.dialog = this.querySelector('[js-dialog]') as HTMLDialogElement
@@ -53,10 +63,11 @@ export default class Modal extends HTMLElement {
   }
 
   /**
-   * Stops listening to the open buttons and closes the modal when the element leaves the page.
+   * Stops listening to the open buttons and the history and closes the modal when the element leaves the page.
    */
   disconnectedCallback() {
     document.removeEventListener('click', this.handleOpenClick)
+    window.removeEventListener('popstate', this.handlePopState)
     this.hide()
   }
 
@@ -70,11 +81,14 @@ export default class Modal extends HTMLElement {
   }
 
   /**
-   * Opens the modal and emits `arbolado:modal/open` once the dialog is displayed (and has a size).
+   * Opens the modal, adding a history entry, and emits `arbolado:modal/open` once the dialog is displayed (and has a
+   * size).
    */
   show() {
     if (this.isOpen) return
     this.isOpen = true
+    this.historyId = `${this.label}-${++Modal.historyCount}`
+    history.pushState({ modal: this.historyId }, '', window.location.href)
     this.dialog.classList.remove('hiding')
     this.dialog.showModal()
     // Force a reflow so the transition runs from the hidden state
@@ -88,7 +102,8 @@ export default class Modal extends HTMLElement {
   }
 
   /**
-   * Closes the modal, emitting `arbolado:modal/close`. The dialog itself closes when the hide transition ends.
+   * Closes the modal, emitting `arbolado:modal/close`, and goes back if its history entry is still the current one.
+   * The dialog itself closes when the hide transition ends.
    */
   hide() {
     if (!this.isOpen) return
@@ -109,6 +124,7 @@ export default class Modal extends HTMLElement {
     } else {
       this.finishHiding()
     }
+    if (history.state?.modal === this.historyId) history.back()
     window.Arbolado.emitEvent(this, 'arbolado:modal/close')
   }
 
@@ -170,6 +186,13 @@ export default class Modal extends HTMLElement {
   private handleCancel(event: Event) {
     event.preventDefault()
     this.hide()
+  }
+
+  /**
+   * Closes the modal when going back (or forth) leaves its history entry.
+   */
+  private handlePopState() {
+    if (this.isOpen && history.state?.modal !== this.historyId) this.hide()
   }
 
   /**
