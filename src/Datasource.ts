@@ -73,13 +73,14 @@ export class Datasource {
    * Stores a list of trees in the IndexedDB and the "lastSync" date.
    * Deleted trees won't get stored.
    * Replaces what was previously stored.
-   * 
+   *
    * @param trees - List of trees to store.
    * @param lastSync - Last synchronization date string.
+   * @return Promise that resolves once both values are stored, or rejects if storing the trees fails (then "lastSync" is left untouched).
    */
   private storeData = async (trees: TreeMap, lastSync?: string | null) => {
-    Database.put(STORE_NAMES.trees, trees, STORE_KEYS.trees.all)
-    // Update lastSync value after trees have been stored
+    await Database.put(STORE_NAMES.trees, trees, STORE_KEYS.trees.all)
+    // Update lastSync value only after the trees have been stored, so it never marks an incomplete cache as valid
     if (lastSync) {
       await Database.put(STORE_NAMES.meta, lastSync, STORE_KEYS.meta.lastSync)
       this.lastSync = lastSync
@@ -122,14 +123,9 @@ export class Datasource {
       const fitleredTrees = trees.filter(tree => tree.deleted === null)
       // Set each tree into the "result" map
       fitleredTrees.forEach(tree => result.set(tree.id, tree))
-      // Store the trees' map in the IndexedDB
-      try {
-        this.storeData(result, response.headers.get("last-modified"))
-      } catch (error) {
-        // We don't want this error to prevent the map from loading.
-        // We do have data to show, the failure was just when storing it in the DB.
-        console.error(error)
-      }
+      // Store the trees' map in the IndexedDB without waiting for it, so the map can load meanwhile.
+      // A failure here shouldn't prevent the map from loading: we do have data to show.
+      this.storeData(result, response.headers.get("last-modified")).catch(console.error)
     } else {
       // If the IndexedDB has data get the trees from it
       try {
@@ -172,7 +168,8 @@ export class Datasource {
             allTrees.set(tree.id, tree)
           }
         })
-        this.storeData(allTrees, response.headers.get("last-modified"))
+        // The update already succeeded in memory: a storage failure only means it'll be fetched again next time
+        this.storeData(allTrees, response.headers.get("last-modified")).catch(console.error)
         window.Arbolado.emitEvent(document, "arbolado:trees/update")
       }
     } catch (error) {

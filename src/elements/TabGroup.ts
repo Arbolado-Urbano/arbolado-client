@@ -1,10 +1,20 @@
+/** Shows one of its `[js-tab]` children at a time, switched by the matching `[js-tab-btn]` buttons. */
 export default class TabGroup extends HTMLElement {
-  private tabs: NodeListOf<Element>
-  private tabBtns: NodeListOf<Element>
+  /** The tab panels. */
+  private tabs!: NodeListOf<Element>
+  /** The buttons that open each tab. */
+  private tabBtns!: NodeListOf<Element>
+  /** Name of the open tab. */
   private current?: string | null
+  /** Whether the element has been set up: connectedCallback runs again every time it's moved. */
+  private initialized = false
 
-  constructor() {
-    super()
+  /**
+   * Finds the tabs and their buttons the first time the element is connected.
+   */
+  connectedCallback() {
+    if (this.initialized) return
+    this.initialized = true
     this.tabs = this.querySelectorAll('[js-tab]')
     this.tabBtns = this.querySelectorAll('[js-tab-btn]')
     this.tabBtns.forEach((tabBtn) => tabBtn.addEventListener('click', () => this.show(tabBtn.getAttribute("js-tab-btn") ?? "")))

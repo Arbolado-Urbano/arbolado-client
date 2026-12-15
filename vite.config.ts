@@ -1,4 +1,4 @@
-import { defineConfig } from 'vite'
+import { defineConfig } from 'vitest/config'
 
 export default defineConfig({
   server: {
@@ -17,6 +17,13 @@ export default defineConfig({
         },
       },
     },
+  },
+  test: {
+    environment: 'happy-dom',
+    setupFiles: ['src/test/setup.ts'],
+    env: { VITE_API_URL: 'https://api.test', VITE_NOMINATIM_URL: 'https://nominatim.test/search' },
+    restoreMocks: true,
+    unstubGlobals: true,
   },
   // Silence Bootstrap's Sass deprecation warnings
   css: {

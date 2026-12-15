@@ -1,19 +1,31 @@
 import GeoBtnTemplate from './GeoBtn.html?raw'
 
+/** Button that gets the user's location, from the browser or from the iOS app wrapper. */
 export default class GeoBtn extends HTMLElement {
+  /** Options for the browser's geolocation request. */
   private options: PositionOptions = { enableHighAccuracy: true }
-  private btn: HTMLButtonElement
+  /** Whether the element has been set up: connectedCallback runs again every time it's moved. */
+  private initialized = false
 
+  /**
+   * Binds the handlers.
+   */
   constructor() {
     super()
-    this.innerHTML = GeoBtnTemplate
     this.handleClick = this.handleClick.bind(this)
     this.handleSuccess = this.handleSuccess.bind(this)
     this.handleError = this.handleError.bind(this)
+  }
 
-    this.btn = this.querySelector('[js-geo-btn]') as HTMLButtonElement
-
-    this.btn.addEventListener('click', this.handleClick)
+  /**
+   * Renders the button the first time the element is connected.
+   */
+  connectedCallback() {
+    if (this.initialized) return
+    this.initialized = true
+    this.innerHTML = GeoBtnTemplate
+    const btn = this.querySelector('[js-geo-btn]') as HTMLButtonElement
+    btn.addEventListener('click', this.handleClick)
   }
 
   getPosition() {

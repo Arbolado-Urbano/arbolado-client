@@ -13,17 +13,38 @@ const CLUSTER_COUNT_LAYER_ID = "cluster-count"
 const ICON_LAYER_ID = "icons"
 const CLUSTER_MAX_ZOOM = 16
 
+/** Form input for picking coordinates on a map, by clicking, address search or geolocation. Form-associated. */
 export default class GeoInput extends HTMLElement {
+  /** Selected coordinates as `"lat,lng"`, or null. */
   _value: string | null = null
-  private addressLookup: AddressLookup
-  private geoBtn: GeoBtn
-  private treesToggle: HTMLInputElement
-  private map: Map
+  /** Address search box. */
+  private addressLookup!: AddressLookup
+  /** "Use my location" button. */
+  private geoBtn!: GeoBtn
+  /** Checkbox to show the existing trees on the map. */
+  private treesToggle!: HTMLInputElement
+  /** The map. */
+  private map!: Map
+  /** Marker on the selected coordinates. */
   private marker?: Marker
+  /** Whether the element has been set up: connectedCallback runs again every time it's moved. */
+  private initialized = false
 
+  /**
+   * Attaches the form internals.
+   */
   constructor() {
     super()
     this.attachInternals()
+  }
+
+  /**
+   * Renders the template and creates the map the first time the element is connected.
+   * The map needs its container to be in the document.
+   */
+  connectedCallback() {
+    if (this.initialized) return
+    this.initialized = true
     this.innerHTML = GeoInputTemplate
 
     this.geoBtn = this.querySelector('[js-geo-btn]') as GeoBtn

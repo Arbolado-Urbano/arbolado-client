@@ -1,0 +1,190 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+
+import Arbolado from './Arbolado'
+import { mockFetch, setupArbolado, SPECIES } from './test/helpers'
+
+describe('Arbolado', () => {
+  let arbolado: Arbolado
+
+  beforeEach(async () => {
+    arbolado = await setupArbolado()
+  })
+
+  describe('loadSpecies', () => {
+    it('keeps only species with a URL and a scientific name', async () => {
+      arbolado = await setupArbolado([
+        ...SPECIES,
+        { id: 10, nombre_cientifico: 'Sin URL' },
+        { id: 11, url: 'sin-nombre' },
+      ])
+      expect(arbolado.species?.map(species => species.id)).toEqual([1, 2, 3, 4])
+    })
+
+    it('shows an alert and leaves species undefined when the API fails', async () => {
+      mockFetch({ '/especies': () => new Response('boom', { status: 500 }) })
+      vi.spyOn(console, 'error').mockImplementation(() => {})
+      arbolado = new Arbolado()
+      await vi.waitFor(() => expect(document.querySelector('arbolado-alert')).not.toBeNull())
+      expect(arbolado.species).toBeUndefined()
+      expect(document.querySelector('arbolado-alert')?.classList).toContain('alert-danger')
+    })
+
+    it('toggles the loading state around the request', async () => {
+      const states: boolean[] = []
+      document.addEventListener('arbolado:loading', event => states.push(event.detail.loading))
+      await arbolado.loadSpecies()
+      expect(states).toEqual([true, false])
+    })
+  })
+
+  describe('fetchAPI', () => {
+    it('prefixes the API URL and asks for JSON', async () => {
+      const fetchMock = mockFetch({ '/arboles': () => [] })
+      await arbolado.fetchAPI('/arboles')
+      const [url, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit]
+      expect(url).toBe('https://api.test/arboles')
+      expect((init.headers as Headers).get('Accept')).toBe('application/json')
+    })
+
+    it('does not emit loading events when loadingIndicator is false', async () => {
+      mockFetch({ '/arboles': () => [] })
+      const listener = vi.fn()
+      document.addEventListener('arbolado:loading', listener)
+      await arbolado.fetchAPI('/arboles', { loadingIndicator: false })
+      expect(listener).not.toHaveBeenCalled()
+    })
+
+    it('clears the loading state even if the request throws', async () => {
+      vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('offline')))
+      const states: boolean[] = []
+      document.addEventListener('arbolado:loading', event => states.push(event.detail.loading))
+      await expect(arbolado.fetchAPI('/arboles')).rejects.toThrow('offline')
+      expect(states).toEqual([true, false])
+    })
+  })
+
+  it('emitEvent dispatches a CustomEvent with the given detail', () => {
+    const listener = vi.fn()
+    document.addEventListener('arbolado:search', listener)
+    arbolado.emitEvent(document, 'arbolado:search', { filters: { flavors: true } })
+    expect(listener.mock.calls[0]![0].detail).toEqual({ filters: { flavors: true } })
+  })
+
+  it('loadTemplate returns a fresh copy of the HTML each time', () => {
+    const html = '<p js-test>hola</p>'
+    const first = arbolado.loadTemplate(html) as DocumentFragment
+    const second = arbolado.loadTemplate(html) as DocumentFragment
+    expect(first.querySelector('[js-test]')?.textContent).toBe('hola')
+    expect(first.firstChild).not.toBe(second.firstChild)
+  })
+
+  describe('URL handling', () => {
+    it('pushURL keeps the current query params', () => {
+      arbolado.queryParams = new URLSearchParams('user_sabores=1')
+      arbolado.pushURL('/especie/citrus-limon')
+      expect(window.location.pathname).toBe('/especie/citrus-limon')
+      expect(window.location.search).toBe('?user_sabores=1')
+    })
+
+    it('pushURL omits the "?" when there are no query params', () => {
+      arbolado.queryParams = new URLSearchParams()
+      arbolado.pushURL('/especie/citrus-limon')
+      expect(window.location.href).toMatch(/\/especie\/citrus-limon$/)
+    })
+
+    it('loadSourceFromURL sets the source filter from /fuente/<slug>', () => {
+      history.pushState(null, '', '/fuente/mi-fuente')
+      window.scrollTo = vi.fn()
+      const listener = vi.fn()
+      document.addEventListener('arbolado:search', listener)
+      arbolado.loadSourceFromURL()
+      expect(arbolado.dataSource.filters).toEqual({ sourceUrl: 'mi-fuente' })
+      expect(listener).toHaveBeenCalledOnce()
+    })
+
+    it('loadSourceFromURL ignores other paths', () => {
+      history.pushState(null, '', '/especie/citrus-limon')
+      arbolado.loadSourceFromURL()
+      expect(arbolado.dataSource.filters).toEqual({})
+    })
+
+    it('updates queryParams and emits an event on popstate', () => {
+      const listener = vi.fn()
+      document.addEventListener('arbolado:queryParams/update', listener)
+      history.pushState(null, '', '/?user_sabores=1')
+      window.dispatchEvent(new PopStateEvent('popstate'))
+      expect(arbolado.queryParams.get('user_sabores')).toBe('1')
+      expect(listener).toHaveBeenCalled()
+    })
+  })
+
+  describe('Escape key stack', () => {
+    const pressEsc = () => document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
+
+    it('calls only the most recently pushed handler', () => {
+      const first = vi.fn()
+      const second = vi.fn()
+      arbolado.callOnEscPush(first)
+      arbolado.callOnEscPush(second)
+      pressEsc()
+      expect(second).toHaveBeenCalledOnce()
+      expect(first).not.toHaveBeenCalled()
+      pressEsc()
+      expect(first).toHaveBeenCalledOnce()
+    })
+
+    it('ignores other keys and removed handlers', () => {
+      const handler = vi.fn()
+      arbolado.callOnEscPush(handler)
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }))
+      arbolado.callOnEscRemove(handler)
+      pressEsc()
+      expect(handler).not.toHaveBeenCalled()
+    })
+  })
+
+  it('body scroll is only restored after every hide has been undone', () => {
+    arbolado.hideBodyScroll()
+    arbolado.hideBodyScroll()
+    arbolado.showBodyScroll()
+    expect(document.body.classList).toContain('disable-scroll')
+    arbolado.showBodyScroll()
+    expect(document.body.classList).not.toContain('disable-scroll')
+    // Extra calls must not push the counter below zero
+    arbolado.showBodyScroll()
+    arbolado.hideBodyScroll()
+    expect(document.body.classList).toContain('disable-scroll')
+  })
+
+  it('validateForm flags the form and focuses the first invalid input', () => {
+    document.body.insertAdjacentHTML('beforeend', `
+      <form>
+        <input name="ok" value="x" required>
+        <input name="missing" required>
+      </form>
+    `)
+    const form = document.querySelector('form')!
+    expect(arbolado.validateForm(form)).toBe(false)
+    expect(form.classList).toContain('was-validated')
+    expect(document.activeElement?.getAttribute('name')).toBe('missing')
+    ;(form.elements.namedItem('missing') as HTMLInputElement).value = 'y'
+    expect(arbolado.validateForm(form)).toBe(true)
+  })
+
+  it('emits an event when the overlay is clicked', () => {
+    const listener = vi.fn()
+    document.addEventListener('arbolado:overlay/click', listener)
+    arbolado.overlay.click()
+    expect(listener).toHaveBeenCalledOnce()
+  })
+
+  it('addressLookup sends a bounded search to Nominatim', async () => {
+    const fetchMock = mockFetch({ '/search': () => [{ lat: '1', lon: '2' }] })
+    const bounds = { getWest: () => 1, getSouth: () => 2, getEast: () => 3, getNorth: () => 4 }
+    const result = await arbolado.addressLookup('Plaza', bounds as never)
+    expect(result).toEqual([{ lat: '1', lon: '2' }])
+    const url = new URL(fetchMock.mock.calls[0]![0].toString())
+    expect(url.searchParams.get('q')).toBe('Plaza')
+    expect(url.searchParams.get('viewbox')).toBe('1,2,3,4')
+  })
+})

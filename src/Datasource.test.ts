@@ -1,0 +1,228 @@
+import { type Map as MapboxMap } from 'mapbox-gl'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+
+import { Database, STORE_KEYS, STORE_NAMES } from './Database'
+import { Datasource } from './Datasource'
+import { mockFetch, jsonResponse, setupArbolado, SPECIES } from './test/helpers'
+import { type Filters } from './types/Filters'
+import { type GeoJSONTrees, type Trees } from './types/Tree'
+
+const TREES: Trees = [
+  { id: 1, lat: -34.9, lng: -56.1, species: 1, deleted: null as never },
+  { id: 2, lat: -34.8, lng: -56.2, species: 2, deleted: null as never },
+  { id: 3, lat: -34.7, lng: -56.3, species: 3, deleted: null as never },
+  { id: 4, lat: -34.6, lng: -56.4, species: 1, deleted: '2026-01-01' },
+]
+
+const LAST_MODIFIED = 'Mon, 01 Dec 2026 10:00:00 GMT'
+
+/**
+ * Builds a minimal Mapbox map stand-in that records the data given to its source.
+ *
+ * @return The fake map and a getter for the last data set on the source.
+ */
+const fakeMap = () => {
+  let data: GeoJSONTrees | undefined
+  const source = { setData: vi.fn((d: GeoJSONTrees) => { data = d }) }
+  let hasSource = false
+  const map = {
+    getSource: () => (hasSource ? source : undefined),
+    addSource: vi.fn((_id: string, options: { data: GeoJSONTrees }) => { hasSource = true; data = options.data }),
+  }
+  return { map: map as unknown as MapboxMap, source, data: () => data }
+}
+
+/**
+ * Loads the trees through the public API and returns the IDs on the map.
+ *
+ * @param datasource - Datasource to load from.
+ * @param filters - Filters to apply.
+ * @return Sorted tree IDs.
+ */
+const loadIds = async (datasource: Datasource, filters: Filters = {}) => {
+  const { map } = fakeMap()
+  const trees = await datasource.loadTrees(map, 'trees', 14, filters)
+  return trees.features.map(feature => feature.properties.id).sort()
+}
+
+describe('Datasource', () => {
+  let datasource: Datasource
+  let fetchMock: ReturnType<typeof mockFetch>
+
+  beforeEach(async () => {
+    await setupArbolado()
+    // Don't leave the 15 minute sync timer running
+    vi.spyOn(globalThis, 'setInterval').mockReturnValue(0 as never)
+    fetchMock = mockFetch({
+      '/arboles': () => jsonResponse(TREES, { headers: { 'Last-Modified': LAST_MODIFIED } }),
+    })
+    datasource = new Datasource()
+  })
+
+  describe('first load (empty IndexedDB)', () => {
+    it('fetches every tree from the API, skipping deleted ones', async () => {
+      expect(await loadIds(datasource)).toEqual([1, 2, 3])
+      expect(fetchMock).toHaveBeenCalledOnce()
+    })
+
+    it('converts trees to GeoJSON points as [lng, lat]', async () => {
+      const { map } = fakeMap()
+      const trees = await datasource.loadTrees(map, 'trees', 14)
+      expect(trees.features.find(f => f.properties.id === 1)).toEqual({
+        type: 'Feature',
+        geometry: { type: 'Point', coordinates: [-56.1, -34.9] },
+        properties: { id: 1, species: 1 },
+      })
+    })
+
+    it('caches the trees and the Last-Modified date in IndexedDB', async () => {
+      await loadIds(datasource)
+      await vi.waitFor(async () => {
+        expect(await Database.get(STORE_NAMES.meta, STORE_KEYS.meta.lastSync)).toBe(LAST_MODIFIED)
+      })
+      const stored = await Database.get<Map<number, unknown>>(STORE_NAMES.trees, STORE_KEYS.trees.all)
+      expect([...stored!.keys()]).toEqual([1, 2, 3])
+    })
+
+    it('does not save the sync date if storing the trees fails', async () => {
+      const put = Database.put.bind(Database)
+      vi.spyOn(Database, 'put').mockImplementation((store, data, key) => (
+        store === STORE_NAMES.trees ? Promise.reject(new Error('quota exceeded')) : put(store, data, key)
+      ))
+      const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {})
+      // The map still loads with the data from the API
+      expect(await loadIds(datasource)).toEqual([1, 2, 3])
+      await vi.waitFor(() => expect(consoleError).toHaveBeenCalledWith(expect.objectContaining({ message: 'quota exceeded' })))
+      expect(await Database.get(STORE_NAMES.meta, STORE_KEYS.meta.lastSync)).toBeUndefined()
+    })
+
+    it('only calls the API once for concurrent loads', async () => {
+      await Promise.all([loadIds(datasource), loadIds(datasource)])
+      expect(fetchMock).toHaveBeenCalledOnce()
+    })
+
+    it('throws when the API fails', async () => {
+      mockFetch({ '/arboles': () => new Response('', { status: 500 }) })
+      await expect(loadIds(datasource)).rejects.toThrow('500')
+    })
+  })
+
+  describe('filters', () => {
+    it('filters by species URL', async () => {
+      expect(await loadIds(datasource, { speciesUrl: 'jacaranda-mimosifolia' })).toEqual([1])
+    })
+
+    it('"flavors" keeps edible or medicinal species', async () => {
+      expect(await loadIds(datasource, { flavors: true })).toEqual([2, 3])
+    })
+
+    it('combines species and flavors filters', async () => {
+      expect(await loadIds(datasource, { speciesUrl: 'jacaranda-mimosifolia', flavors: true })).toEqual([])
+      expect(await loadIds(datasource, { speciesUrl: 'citrus-limon', flavors: true })).toEqual([2])
+    })
+
+    it('loads a source\'s trees straight from the API', async () => {
+      fetchMock = mockFetch({ '/fuentes/mi-fuente': () => [TREES[2]] })
+      expect(await loadIds(datasource, { sourceUrl: 'mi-fuente' })).toEqual([3])
+      expect(fetchMock.mock.calls[0]![0]).toBe('https://api.test/fuentes/mi-fuente')
+    })
+
+    it('setting filters emits arbolado:search', () => {
+      const listener = vi.fn()
+      document.addEventListener('arbolado:search', listener)
+      datasource.filters = { flavors: true }
+      expect(listener.mock.calls[0]![0].detail).toEqual({ filters: { flavors: true } })
+    })
+  })
+
+  it('updates the existing map source instead of adding a new one', async () => {
+    const { map, source, data } = fakeMap()
+    await datasource.loadTrees(map, 'trees', 14)
+    await datasource.loadTrees(map, 'trees', 14, { speciesUrl: 'citrus-limon' })
+    expect(map.addSource).toHaveBeenCalledOnce()
+    expect(source.setData).toHaveBeenCalledOnce()
+    expect(data()?.features.map(f => f.properties.id)).toEqual([2])
+  })
+
+  describe('with cached data', () => {
+    beforeEach(async () => {
+      const cached = new Map(TREES.slice(0, 2).map(tree => [tree.id, tree]))
+      await Database.put(STORE_NAMES.trees, cached, STORE_KEYS.trees.all)
+      await Database.put(STORE_NAMES.meta, LAST_MODIFIED, STORE_KEYS.meta.lastSync)
+    })
+
+    it('reads trees from IndexedDB and asks the API only for changes since the last sync', async () => {
+      fetchMock = mockFetch({ '/arboles': () => [] })
+      expect(await loadIds(datasource)).toEqual([1, 2])
+      await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledOnce())
+      const url = new URL(fetchMock.mock.calls[0]![0].toString())
+      expect(url.searchParams.get('fecha')).toBe(LAST_MODIFIED)
+    })
+
+    /** Loads from the cache and waits for the background sync it starts to finish. */
+    const loadAndSettle = async () => {
+      const initialSync = mockFetch({ '/arboles': () => [] })
+      await loadIds(datasource)
+      await vi.waitFor(() => expect(initialSync).toHaveBeenCalledOnce())
+      await new Promise(resolve => setTimeout(resolve))
+    }
+
+    it('syncNewTrees merges additions, updates and deletions, then emits an event', async () => {
+      await loadAndSettle()
+      const newSync = 'Tue, 02 Dec 2026 10:00:00 GMT'
+      mockFetch({
+        '/arboles': () => jsonResponse([
+          { id: 1, lat: 0, lng: 0, species: 2, deleted: '2026-12-02' },
+          { id: 2, lat: 1, lng: 1, species: 3, deleted: null },
+          { id: 5, lat: 2, lng: 2, species: 1, deleted: null },
+        ], { headers: { 'Last-Modified': newSync } }),
+      })
+      const listener = vi.fn()
+      document.addEventListener('arbolado:trees/update', listener)
+
+      await datasource.syncNewTrees()
+
+      expect(listener).toHaveBeenCalledOnce()
+      const { map } = fakeMap()
+      const trees = await datasource.loadTrees(map, 'trees', 14)
+      expect(trees.features.map(f => [f.properties.id, f.properties.species])).toEqual([[2, 3], [5, 1]])
+      await vi.waitFor(async () => {
+        expect(await Database.get(STORE_NAMES.meta, STORE_KEYS.meta.lastSync)).toBe(newSync)
+      })
+    })
+
+    it('syncNewTrees does nothing when there are no changes', async () => {
+      await loadAndSettle()
+      mockFetch({ '/arboles': () => [] })
+      const listener = vi.fn()
+      document.addEventListener('arbolado:trees/update', listener)
+      await datasource.syncNewTrees()
+      expect(listener).not.toHaveBeenCalled()
+    })
+
+    it('syncNewTrees shows an alert instead of throwing when the API fails', async () => {
+      mockFetch({ '/arboles': () => new Response('', { status: 503 }) })
+      vi.spyOn(console, 'error').mockImplementation(() => {})
+      const alert = vi.spyOn(window.Arbolado, 'alert')
+      await expect(datasource.syncNewTrees()).resolves.toBeUndefined()
+      expect(alert).toHaveBeenCalledWith('danger', expect.any(String))
+    })
+  })
+
+  it('uses only species with an icon in the marker expression', async () => {
+    window.Arbolado.species = [
+      { ...SPECIES[0]!, icono: 'jacaranda.png' },
+      SPECIES[1]!,
+    ]
+    const map = {
+      addLayer: vi.fn(),
+      hasImage: () => false,
+      addImage: vi.fn(),
+      loadImage: (_path: string, callback: (error: Error | null, image?: unknown) => void) => callback(null, {}),
+    }
+    await datasource.addLayers(map as unknown as MapboxMap, 'trees', 'clusters', 'count', 'icons')
+    const iconLayer = map.addLayer.mock.calls.find(([layer]) => layer.id === 'icons')![0]
+    expect(iconLayer.layout['icon-image']).toEqual(['match', ['get', 'species'], 1, 'jacaranda.png', 'marker-default.png'])
+    expect(map.addImage.mock.calls.map(([name]) => name)).toEqual(['jacaranda.png', 'marker-default.png'])
+  })
+})

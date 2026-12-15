@@ -19,22 +19,33 @@ const BEARING = 0
 export type StyleOption = keyof typeof styles
 
 
+/** The main tree map. */
 export default class MapElement extends HTMLElement {
+  /** Whether to fit the map to the next search's results. */
   private zoomOnResults: boolean = true
-  private readonly map = new Map({
-    accessToken: import.meta.env.VITE_MAPBOX_TOKEN,
-    container: "map",
-    style: styles.streets,
-    center: [-58.44, -34.618], // BsAs
-    language: "es-419",
-    zoom: 2,
-    maxZoom: 21,
-    minZoom: 2,
-    bearing: BEARING,
-  })
+  /** The map. */
+  private map!: Map
+  /** Whether the element has been set up: connectedCallback runs again every time it's moved. */
+  private initialized = false
 
-  constructor() {
-    super()
+  /**
+   * Creates the map and wires it up the first time the element is connected.
+   * The map needs its container to be in the document.
+   */
+  connectedCallback() {
+    if (this.initialized) return
+    this.initialized = true
+    this.map = new Map({
+      accessToken: import.meta.env.VITE_MAPBOX_TOKEN,
+      container: "map",
+      style: styles.streets,
+      center: [-58.44, -34.618], // BsAs
+      language: "es-419",
+      zoom: 2,
+      maxZoom: 21,
+      minZoom: 2,
+      bearing: BEARING,
+    })
 
     // Navigation controls
     this.map.addControl(new NavigationControl({ showCompass: true }), "top-left")

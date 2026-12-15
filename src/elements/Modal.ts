@@ -1,8 +1,17 @@
+/** Modal dialog that can be opened by `[js-modal-open]` buttons and closed with Escape or the back button. */
 export default class Modal extends HTMLElement {
-  private label: string
-  private dialog: HTMLDialogElement
+  /** Name of the modal, from the `js-modal` attribute. */
+  private label!: string
+  /** The dialog element. */
+  private dialog!: HTMLDialogElement
+  /** Whether the last click was outside the modal's content. */
   private outsideClick: boolean = true
+  /** Whether the element has been set up: connectedCallback runs again every time it's moved. */
+  private initialized = false
 
+  /**
+   * Binds the handlers.
+   */
   constructor() {
     super()
     this.hide = this.hide.bind(this)
@@ -11,7 +20,14 @@ export default class Modal extends HTMLElement {
     this.showOnNav = this.showOnNav.bind(this)
     this.outsideClickHandler = this.outsideClickHandler.bind(this)
     this.insideClickHandler = this.insideClickHandler.bind(this)
+  }
 
+  /**
+   * Finds the dialog and wires up its buttons the first time the element is connected.
+   */
+  connectedCallback() {
+    if (this.initialized) return
+    this.initialized = true
     this.dialog = this.querySelector('[js-dialog]') as HTMLDialogElement
     this.label = this.getAttribute('js-modal') || ''
     document.querySelectorAll(`[js-modal-open="${this.label}"]`).forEach((openBtn) => {

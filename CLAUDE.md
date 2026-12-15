@@ -11,13 +11,19 @@ Vanilla TypeScript + Vite, no framework. Bootstrap 5 (SCSS), Mapbox GL. Node 26.
 - `npm run dev` — dev server (needs the API running)
 - `npm run typecheck` — `tsc`
 - `npm run lint` — oxlint
-- No test suite. Verify changes with `typecheck` and `lint`.
+- `npm test` — Vitest (happy-dom + fake-indexeddb); `npm run test:watch` while developing. Verify changes with `test`, `typecheck` and `lint`.
+
+## Tests
+
+- Colocated as `*.test.ts` next to the code. Shared setup in `src/test/setup.ts`, helpers in `src/test/helpers.ts`.
+- `setupArbolado()` creates `window.Arbolado` with mocked species; `mockFetch()` stubs API routes by path.
 
 ## Architecture
 
 - `src/main.ts` registers custom elements; some are defined only after the map loads (order matters).
 - `window.Arbolado` (`src/Arbolado.ts`) is the global singleton: API fetch (`fetchAPI`), species, templates (`loadTemplate`), events (`emitEvent`).
 - UI pieces are Web Components in `src/elements/<Name>/` with a `.ts` and an `.html` template imported via `?raw`. Elements find children with `js-*` attributes.
+- Element constructors only bind handlers and set internal state. Rendering, reading attributes/children and adding listeners go in `connectedCallback`, guarded by an `initialized` flag since it runs again whenever the element is moved.
 - Components talk through custom events named `arbolado:<area>/<action>`. Add new ones, typed, to `src/types/Events.ts`.
 - Trees are cached in IndexedDB (`src/Database.ts`) and synced by `src/Datasource.ts`.
 - Config comes from `VITE_*` env vars in `.env*` files (not committed).

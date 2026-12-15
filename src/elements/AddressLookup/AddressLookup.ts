@@ -4,17 +4,29 @@ import { type NominatimSearchResult } from '../../types/NominatimResponse'
 
 import AddressLookupTemplate from './AddressLookup.html?raw'
 
+/** Address search box backed by Nominatim, limited to the map's visible area. */
 export default class AddressLookup extends HTMLElement {
-  private loadingElement: HTMLElement
-  private searchBtn: HTMLButtonElement
-  private inputElement: HTMLInputElement
-  private resultsElement: HTMLElement
-  private itemTemplate: HTMLTemplateElement
+  /** Spinner shown while searching. */
+  private loadingElement!: HTMLElement
+  /** Search button, hidden while searching. */
+  private searchBtn!: HTMLButtonElement
+  /** Search text input. */
+  private inputElement!: HTMLInputElement
+  /** List of search results. */
+  private resultsElement!: HTMLElement
+  /** Template for each search result. */
+  private itemTemplate!: HTMLTemplateElement
+  /** Area to search within. */
   private bounds?: LngLatBounds
+  /** Whether the element has been set up: connectedCallback runs again every time it's moved. */
+  private initialized = false
 
-  constructor() {
-    super()
-
+  /**
+   * Renders the template and wires up the search the first time the element is connected.
+   */
+  connectedCallback() {
+    if (this.initialized) return
+    this.initialized = true
     this.innerHTML = AddressLookupTemplate
     this.loadingElement = this.querySelector('[js-address-lookup-loading]') as HTMLElement
     this.searchBtn = this.querySelector('[js-address-lookup-btn]') as HTMLButtonElement

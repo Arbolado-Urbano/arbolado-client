@@ -8,21 +8,35 @@ import { EMPTY_PLANTER_URL } from '../../constants/emptyPlanter'
 /** Lowercases and strips diacritics (á → a, ñ → n, ü → u) for accent-insensitive search */
 const normalize = (text: string) => text.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase()
 
+/** Searchable species dropdown, with an "empty planter" toggle. Form-associated. */
 export default class SpeciesSelect extends HTMLElement {
+  /** Selected species: `undefined` for the "no selection" option, `null` when nothing was chosen. */
   public value: Species | null | undefined = null
+  /** Species currently listed, in display order. */
   private filtered: Species[] = []
-  private btnElement: HTMLButtonElement
-  private inputElement: HTMLInputElement
-  private listElement: HTMLElement
-  private noSelectionElement: Species
-  private emptyPlanterElement: HTMLInputElement
+  /** Button that opens the dropdown and shows the selection. */
+  private btnElement!: HTMLButtonElement
+  /** Search text input. */
+  private inputElement!: HTMLInputElement
+  /** List of species options. */
+  private listElement!: HTMLElement
+  /** The "no selection" option (e.g. "Todas"), labelled by the `data-no-selection-label` attribute. */
+  private noSelectionElement!: Species
+  /** "Empty planter" checkbox. */
+  private emptyPlanterElement!: HTMLInputElement
+  /** The "empty planter" pseudo-species, if the API has it. */
   private emptyPlanter: Species | undefined
+  /** Whether the element has been set up: connectedCallback runs again every time it's moved. */
+  private initialized = false
+  /** Makes the element take part in forms. */
   static formAssociated = true
 
+  /**
+   * Binds the handlers and attaches the form internals.
+   */
   constructor() {
     super()
     this.attachInternals()
-    this.innerHTML = SpeciesSelectTemplate
     this.handleKeyDown = this.handleKeyDown.bind(this)
     this.renderSpecies = this.renderSpecies.bind(this)
     this.addSpeciesOption = this.addSpeciesOption.bind(this)
@@ -30,6 +44,15 @@ export default class SpeciesSelect extends HTMLElement {
     this.selectSpeciesFromURL = this.selectSpeciesFromURL.bind(this)
     this.handleEmptyPlanterToggle = this.handleEmptyPlanterToggle.bind(this)
     this.resetFilter = this.resetFilter.bind(this)
+  }
+
+  /**
+   * Renders the dropdown and wires it up the first time the element is connected.
+   */
+  connectedCallback() {
+    if (this.initialized) return
+    this.initialized = true
+    this.innerHTML = SpeciesSelectTemplate
 
     this.inputElement = this.querySelector('[js-species-select-input]') as HTMLInputElement
     this.listElement = this.querySelector('[js-species-select-list]') as HTMLElement

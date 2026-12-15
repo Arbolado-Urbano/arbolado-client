@@ -18,55 +18,100 @@ export type Step = { label: StepLabel, index: number }
 
 declare type ImageType = 'leaf' | 'flower' | 'fruit' | 'bark' | 'auto'
 
+/** Multi-step form for adding a tree, shown in a modal. */
 export default class AddTreeForm extends HTMLElement {
   private static readonly defaultMapCenter = { lat: -34.618, lng: -58.44 } // BsAs
   private step: Step = { index: 0, label: 'id' }
-  private steps: Record<StepLabel, HTMLFormElement>
-  private nextBtn: HTMLButtonElement
-  private prevBtn: HTMLButtonElement
-  private submitBtn: HTMLButtonElement
-  private closeBtn: HTMLButtonElement
-  private cancelBtn: HTMLButtonElement
-  private resetBtn: HTMLButtonElement
-  private progress: { wrapper: HTMLElement, bar: HTMLElement }
-  private identifyBtn: HTMLButtonElement
-  private speciesSelect: SpeciesSelect
-  private speciesManualWrapper: HTMLElement
-  private speciesManualInput: HTMLInputElement
-  private geoInput: GeoInput
-  private captchaWidget: Captcha
-  private emailInput: HTMLInputElement
-  private nameInput: HTMLInputElement
-  private websiteInput: HTMLInputElement
-  private codeInput: HTMLInputElement
-  private censusEmailError: HTMLDivElement
-  private rememberInput: HTMLInputElement
-  private speciesImagesInput: HTMLInputElement
-  private speciesImagesCameraInput: HTMLInputElement
-  private speciesImagesPreviews: HTMLUListElement
-  private imagesInput: HTMLInputElement
-  private imagesCameraInput: HTMLInputElement
-  private imagesPreviews: HTMLUListElement
+  /** Form for each step. */
+  private steps!: Record<StepLabel, HTMLFormElement>
+  /** "Next step" button. */
+  private nextBtn!: HTMLButtonElement
+  /** "Previous step" button. */
+  private prevBtn!: HTMLButtonElement
+  /** Submit button. */
+  private submitBtn!: HTMLButtonElement
+  /** Close button, shown once the tree is submitted. */
+  private closeBtn!: HTMLButtonElement
+  /** Cancel button, shown until the tree is submitted. */
+  private cancelBtn!: HTMLButtonElement
+  /** "Add another tree" button. */
+  private resetBtn!: HTMLButtonElement
+  /** Progress bar and its wrapper. */
+  private progress!: { wrapper: HTMLElement, bar: HTMLElement }
+  /** Button that identifies the species from the photos. */
+  private identifyBtn!: HTMLButtonElement
+  /** Species dropdown. */
+  private speciesSelect!: SpeciesSelect
+  /** Wrapper of the free-text species input. */
+  private speciesManualWrapper!: HTMLElement
+  /** Free-text species input, for species not in the list. */
+  private speciesManualInput!: HTMLInputElement
+  /** Tree location input. */
+  private geoInput!: GeoInput
+  /** Captcha checked on submit. */
+  private captchaWidget!: Captcha
+  /** Contributor email input. */
+  private emailInput!: HTMLInputElement
+  /** Contributor name input. */
+  private nameInput!: HTMLInputElement
+  /** Contributor website input. */
+  private websiteInput!: HTMLInputElement
+  /** Census code input. */
+  private codeInput!: HTMLInputElement
+  /** Error shown when a census source's email is used instead of its code. */
+  private censusEmailError!: HTMLDivElement
+  /** "Remember my data" checkbox. */
+  private rememberInput!: HTMLInputElement
+  /** Species photos input, for identification. */
+  private speciesImagesInput!: HTMLInputElement
+  /** Species photos camera input, for identification. */
+  private speciesImagesCameraInput!: HTMLInputElement
+  /** Previews of the species photos. */
+  private speciesImagesPreviews!: HTMLUListElement
+  /** Tree photos input. */
+  private imagesInput!: HTMLInputElement
+  /** Tree photos camera input. */
+  private imagesCameraInput!: HTMLInputElement
+  /** Previews of the tree photos. */
+  private imagesPreviews!: HTMLUListElement
   private selectedSpeciesImages: { image: File, type: ImageType }[] = []
   private selectedImages: File[] = []
   private selectedSpecies?: string
   private autoSpecies: boolean = false
-  private speciesAutoInput: HTMLInputElement
-  private speciesAutoError: HTMLDivElement
-  private modal: HTMLElement
-  private personalDataTabGroup: TabGroup
+  /** Read-only input showing the automatically identified species. */
+  private speciesAutoInput!: HTMLInputElement
+  /** Error shown when the species could not be identified. */
+  private speciesAutoError!: HTMLDivElement
+  /** Modal the form is shown in. */
+  private modal!: HTMLElement
+  /** Tabs to switch between email and census code. */
+  private personalDataTabGroup!: TabGroup
   private mapCenter = AddTreeForm.defaultMapCenter
   private censusSlug: string | undefined
   /** Coordinates of the last tree successfully submitted, used to center the map on the next submission */
   private lastTreeCenter?: { lat: number, lng: number }
 
+  /** Whether the element has been set up: connectedCallback runs again every time it's moved. */
+  private initialized = false
+
+  /**
+   * Binds the handlers.
+   */
   constructor() {
     super()
-    this.innerHTML = AddTreeFormTemplate
     this.reset = this.reset.bind(this)
     this.submit = this.submit.bind(this)
     this.identifySpecies = this.identifySpecies.bind(this)
     this.goToFirstStep = this.goToFirstStep.bind(this)
+  }
+
+  /**
+   * Renders the form and wires it up the first time the element is connected.
+   */
+  connectedCallback() {
+    if (this.initialized) return
+    this.initialized = true
+    this.innerHTML = AddTreeFormTemplate
 
     this.captchaWidget = document.querySelector('[js-captcha-widget]') as Captcha
     this.submitBtn = this.querySelector('[js-submit-btn]') as HTMLButtonElement

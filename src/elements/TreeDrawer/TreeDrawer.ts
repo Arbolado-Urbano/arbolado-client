@@ -28,6 +28,7 @@ type TreeData = {
 }
 type treeDataKey = keyof TreeData
 
+/** Side drawer showing a tree's details and records. */
 export default class TreeModal extends HTMLElement {
   private static readonly healthLabels: Record<string, string> = {
     sano: 'Sano',
@@ -50,21 +51,38 @@ export default class TreeModal extends HTMLElement {
     [Infinity, 'Muy riesgoso (más de 35º)'],
   ]
   private open: boolean = false
+  /** Base Street View embed URL, with the API key. */
   private streetViewUrl: string
-  private closeBtn: HTMLButtonElement
-  private treeData: TreeData
-  private recordData: HTMLElement
+  /** Close button. */
+  private closeBtn!: HTMLButtonElement
+  /** Elements showing each tree field. */
+  private treeData!: TreeData
+  /** Element holding the tree's records. */
+  private recordData!: HTMLElement
   private previousUrl?: string
+  /** Whether the element has been set up: connectedCallback runs again every time it's moved. */
+  private initialized = false
 
+  /**
+   * Binds the handlers and builds the Street View URL.
+   */
   constructor() {
     super()
-    this.innerHTML = TreeDrawerTemplate
     this.close = this.close.bind(this)
     this.handleFocusOut = this.handleFocusOut.bind(this)
     this.handleKeyDown = this.handleKeyDown.bind(this)
 
     const { VITE_GOOGLE_MAPS_STREET_VIEW_URL, VITE_GOOGLE_MAPS_API_KEY } = import.meta.env
     this.streetViewUrl = `${VITE_GOOGLE_MAPS_STREET_VIEW_URL}&key=${VITE_GOOGLE_MAPS_API_KEY}`
+  }
+
+  /**
+   * Renders the template, wires it up and opens the tree in the URL, if any, the first time the element is connected.
+   */
+  connectedCallback() {
+    if (this.initialized) return
+    this.initialized = true
+    this.innerHTML = TreeDrawerTemplate
 
     this.closeBtn = this.querySelector('[js-close]') as HTMLButtonElement
     this.closeBtn.addEventListener('click', () => this.close())

@@ -12,7 +12,9 @@
     "build": "vite build",
     "build:staging": "vite build --mode staging",
     "lint": "oxlint src",
-    "typecheck": "tsc"
+    "typecheck": "tsc",
+    "test": "vitest run",
+    "test:watch": "vitest"
   },
   "dependencies": {
     "@fortawesome/fontawesome-free": "7.3.1",
@@ -23,9 +25,12 @@
   "devDependencies": {
     "@types/bootstrap": "5.2.11",
     "@types/cloudflare-turnstile": "0.2.2",
+    "fake-indexeddb": "6.2.9",
+    "happy-dom": "21.0.4",
     "oxlint": "1.97.0",
     "sass": "1.108.2",
     "typescript": "7.0.2",
-    "vite": "8.4.1"
+    "vite": "8.4.1",
+    "vitest": "5.1.2"
   }
 }

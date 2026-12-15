@@ -1,14 +1,25 @@
+/** Cloudflare Turnstile captcha widget. */
 export default class Captcha extends HTMLElement {
-  private sitekey: string
+  /** Whether the Turnstile widget has been rendered. */
   public rendered: boolean = false
 
+  /**
+   * Binds the handlers and waits for the Turnstile script to load to render the widget.
+   */
   constructor() {
     super()
     this.render = this.render.bind(this)
     this.callback = this.callback.bind(this)
-
-    this.sitekey = this.getAttribute('data-sitekey') || ''
     document.addEventListener('arbolado:captcha/loaded', this.render, { once: true })
+  }
+
+  /**
+   * Turnstile site key, from the `data-sitekey` attribute.
+   *
+   * @return The site key, or an empty string if not set.
+   */
+  private get sitekey() {
+    return this.getAttribute('data-sitekey') || ''
   }
 
   execute(): Promise<string> {

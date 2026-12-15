@@ -88,19 +88,20 @@ export class Database {
   }
 
   /**
-   * Stores multiple values in the IndexedDB.
-   * 
-   * @param store - The name of the store on which to store the value on.
-   * @param data - The data to store store in the DB.
-   * 
-   * @return Promise that resolves when the value has been stored in the DB.
+   * Stores multiple values in the IndexedDB, in chunks of one transaction each.
+   * The stores use out-of-line keys, so every value needs its key.
+   *
+   * @param storeName - The name of the store on which to store the values.
+   * @param entries - The `[key, value]` pairs to store.
+   * @param chunkSize - How many values to store per transaction.
+   * @return Promise that resolves when all the values have been stored in the DB.
    */
-  public static async putMany<T>(storeName: StoreName, data: T[], chunkSize = 5000) {
-    for (let i = 0; i < data.length; i += chunkSize) {
-      const chunk = data.slice(i, i + chunkSize)
+  public static async putMany<T>(storeName: StoreName, entries: [key: IDBValidKey, value: T][], chunkSize = 5000) {
+    for (let i = 0; i < entries.length; i += chunkSize) {
+      const chunk = entries.slice(i, i + chunkSize)
       await Database.transaction<void>(storeName, "readwrite", (store) => {
-        for (const item of chunk) {
-          store.put(item)
+        for (const [key, value] of chunk) {
+          store.put(value, key)
         }
       })
       await new Promise((resolve) => setTimeout(resolve))

@@ -6,16 +6,34 @@ import { EMPTY_PLANTER_URL } from '../../constants/emptyPlanter'
 
 import SpeciesSelect from '../SpeciesSelect/SpeciesSelect'
 
+/** Tree search filters (species and edible/medicinal), kept in sync with the URL. */
 export default class SearchForm extends HTMLElement {
-  private form: HTMLFormElement
-  private flavors: HTMLInputElement
-  private species: SpeciesSelect
-  private filtersSidebar: bootstrap.Offcanvas
+  /** The filters form. */
+  private form!: HTMLFormElement
+  /** "Flavors" (edible or medicinal) checkbox. */
+  private flavors!: HTMLInputElement
+  /** Species dropdown. */
+  private species!: SpeciesSelect
+  /** Sidebar holding the filters on small screens. */
+  private filtersSidebar!: bootstrap.Offcanvas
+  /** Whether the element has been set up: connectedCallback runs again every time it's moved. */
+  private initialized = false
 
+  /**
+   * Binds the handlers.
+   */
   constructor() {
     super()
-    this.innerHTML = SearchFormTemplate
     this.handleSpeciesChange = this.handleSpeciesChange.bind(this)
+  }
+
+  /**
+   * Renders the form and wires it up the first time the element is connected.
+   */
+  connectedCallback() {
+    if (this.initialized) return
+    this.initialized = true
+    this.innerHTML = SearchFormTemplate
     // Init form fields
     this.form = this.querySelector('[js-form]') as HTMLFormElement
     this.flavors = this.querySelector('[js-input=flavors]') as HTMLInputElement
