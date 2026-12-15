@@ -17,6 +17,7 @@ import TabGroup from './elements/TabGroup'
 import GeoBtn from './elements/GeoBtn/GeoBtn'
 import Modal from './elements/Modal'
 import Icon from './elements/Icon'
+import { showActiveFilters } from './filtersIndicator'
 
 declare global {
   interface Window {
@@ -44,6 +45,10 @@ customElements.define('arbolado-tab-group', TabGroup)
 customElements.define('arbolado-tree-list', TreeList)
 
 window.Arbolado.ready(() => {
+  // Mark the filters button while there are filters applied. Before loading the source from the URL, which filters
+  const filtersBtn = document.querySelector('[js-filters-btn]') as HTMLButtonElement
+  document.addEventListener('arbolado:search', ({ detail }) => showActiveFilters(filtersBtn, detail.filters))
+
   // Check to see if a source is selected on the URL
   window.Arbolado.loadSourceFromURL()
   const mapElement = document.querySelector('[js-arbolado-map]') as MapElement

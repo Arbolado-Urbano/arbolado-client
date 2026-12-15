@@ -11,16 +11,24 @@ body {
   position: relative;
 }
 
-/* Buttons and search over the map's top right corner, stacked with even gaps */
+/*
+  Search and buttons over the map's top right corner, stacked with even gaps, the buttons to the right. Leaves room on
+  the left for the zoom controls
+*/
 .floating-content {
+  align-items: flex-end;
   display: flex;
   flex-direction: column;
   gap: .5rem;
   position: absolute;
   right: 10px;
   top: 10px;
-  width: 310px;
+  width: min(310px, 100% - 62px);
   z-index: 1;
+
+  .address-search {
+    align-self: stretch;
+  }
 }
 
 /* Darkens the page behind the tree drawer */

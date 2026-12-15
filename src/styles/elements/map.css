@@ -29,7 +29,39 @@
   color: #000;
 }
 
+/* Our icon buttons in Mapbox control groups, like the zoom ones: an icon centered in a square */
+.mapboxgl-ctrl-group button:has(> arbolado-icon) {
+  align-items: center;
+  display: flex;
+  justify-content: center;
+}
+
 /* Mapbox controls set a small font size */
-.map-layer-switcher arbolado-icon {
+.mapboxgl-ctrl-group arbolado-icon {
   font-size: 1rem;
+}
+
+/* The filters button while there are filters applied: a dot on its top right corner */
+.mapboxgl-ctrl-group button.filters-active {
+  position: relative;
+
+  &::after {
+    background-color: var(--color-primary-strong);
+    border-radius: 50%;
+    box-shadow: 0 0 0 2px var(--color-bg);
+    content: '';
+    height: 8px;
+    position: absolute;
+    right: 4px;
+    top: 4px;
+    width: 8px;
+  }
+}
+
+/* Windows high contrast mode drops backgrounds and borders' colors: use the system's */
+@media (forced-colors: active) {
+  .mapboxgl-ctrl-group button.filters-active::after {
+    background-color: ButtonText;
+    forced-color-adjust: none;
+  }
 }

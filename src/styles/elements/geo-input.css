@@ -8,16 +8,12 @@
   margin-top: .5rem;
 }
 
-.geo-input__overlay {
-  display: flex;
-  flex-direction: column;
-  gap: .5rem;
-}
-
+/* Over the map's top right corner, like on the main map. Leaves room on the left for the zoom controls */
 .geo-input .address-search {
-  top: .5rem;
   position: absolute;
-  right: .5rem;
+  right: 10px;
+  top: 10px;
+  width: min(310px, 100% - 62px);
   z-index: 999;
 }
 

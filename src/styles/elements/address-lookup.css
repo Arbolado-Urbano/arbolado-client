@@ -1,19 +1,29 @@
+/* Shown over the maps: white boxes with the same height, corners and shadow as the map's button groups */
 .address-search__input-wrapper {
   position: relative;
 }
 
+/*
+  32px tall, like the map's buttons. The text stays 1rem so iOS doesn't zoom in on focus. The transparent border only
+  shows in forced colors mode, which drops the shadow
+*/
 .address-search__input {
-  padding-right: 40px;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  box-shadow: 0 0 0 2px rgb(0 0 0 / .1);
+  padding: 3px 32px 3px 10px;
 }
 
-/* Search button, or spinner while searching, inside the input */
+/* Search button, or spinner while searching, in a square at the input's right end */
 .address-search__icon {
   align-items: center;
   bottom: 0;
   display: flex;
+  justify-content: center;
   position: absolute;
-  right: 12px;
+  right: 0;
   top: 0;
+  width: 32px;
 }
 
 /* Takes no space while there's nothing to say. Not hidden: screen readers may miss what's later said in a hidden live region */
@@ -21,16 +31,40 @@
   margin-top: 0;
 }
 
-.address-search__list {
-  background-color: #fff;
-  max-width: 100%;
-  width: 280px;
+/* "Nothing found" on a white box, readable over the map */
+.address-search__status:not(:empty, .visually-hidden) {
+  background-color: var(--color-bg);
+  border: 1px solid transparent;
+  border-radius: 4px;
+  box-shadow: 0 0 0 2px rgb(0 0 0 / .1);
+  color: var(--color-text);
+  font-size: .875rem;
+  padding: 3px 10px;
 }
 
-.address-search__item {
-  border-bottom: 1px solid var(--color-primary);
+.address-search__list {
+  background-color: var(--color-bg);
+  border: 1px solid transparent;
+  border-radius: 4px;
+  box-shadow: 0 0 0 2px rgb(0 0 0 / .1);
+  overflow: hidden;
+}
+
+.address-search__item + .address-search__item {
+  border-top: 1px solid #ddd;
 }
 
 .address-search__item__btn {
-  color: #000;
+  color: var(--color-text);
+  text-align: left;
+
+  &:hover {
+    background-color: #eee;
+  }
+}
+
+@media (forced-colors: active) {
+  .address-search__item + .address-search__item {
+    border-top-color: ButtonText;
+  }
 }

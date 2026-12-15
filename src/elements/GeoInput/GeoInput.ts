@@ -1,8 +1,9 @@
-import { Map, Marker } from 'mapbox-gl'
+import { Map, Marker, NavigationControl } from 'mapbox-gl'
 
 import GeoBtn from '../GeoBtn/GeoBtn'
 import AddressLookup from '../AddressLookup/AddressLookup'
 import { MapLayerSwitcher } from '../MapLayerSwitcher/MapLayerSwitcher'
+import { elementControl } from '../MapElement/elementControl'
 
 import GeoInputTemplate from './GeoInput.html?raw'
 import { styles } from '../MapElement/MapElement'
@@ -88,12 +89,11 @@ export default class GeoInput extends HTMLElement {
       }
     })
 
-    // Layer switcher
-    this.map.addControl(new MapLayerSwitcher('streets'), 'bottom-right')
-
-    // Overlay buttons, as a control so Mapbox stacks them above its logo instead of covering it
-    const overlay = this.querySelector('[js-overlay]') as HTMLElement
-    this.map.addControl({ onAdd: () => overlay, onRemove: () => overlay.remove() }, 'bottom-left')
+    // Same controls as the main map: navigation, the layer switcher above the logo and the geolocation button above the
+    // attribution
+    this.map.addControl(new NavigationControl({ showCompass: true }), 'top-left')
+    this.map.addControl(new MapLayerSwitcher('streets'), 'bottom-left')
+    this.map.addControl(elementControl(this.geoBtn), 'bottom-right')
 
     // The map is created while hidden (in a closed modal, in a hidden form step), when its container has no size, so
     // Mapbox falls back to a 400x300 canvas. It only tracks window resizes on its own: watch the container instead

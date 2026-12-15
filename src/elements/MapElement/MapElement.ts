@@ -4,6 +4,7 @@ import GeoBtn from "../GeoBtn/GeoBtn"
 import { nearbyTrees } from "../../nearbyTrees"
 
 import { MapLayerSwitcher } from "../MapLayerSwitcher/MapLayerSwitcher"
+import { elementControl } from "./elementControl"
 
 import { type GeoJSONTrees } from "../../types/Tree"
 
@@ -52,16 +53,16 @@ export default class MapElement extends HTMLElement {
       bearing: BEARING,
     })
 
-    // Navigation controls
     this.map.addControl(new NavigationControl({ showCompass: true }), "top-left")
 
-    // Layer switcher
-    this.map.addControl(new MapLayerSwitcher("streets"), "bottom-right")
+    // Layer switcher, above the Mapbox logo
+    this.map.addControl(new MapLayerSwitcher("streets"), "bottom-left")
 
-    // TODO: GEO button and rest of the UI, see if I can load all of them as a layer or something
-
-    // Initialize Geo button
+    // Add a tree above the attribution, and the geolocation button above it: Mapbox stacks each new control in a
+    // bottom corner above the earlier ones
+    this.map.addControl(elementControl(document.querySelector("[js-map-add-tree]") as HTMLElement), "bottom-right")
     const geoBtn = document.querySelector("[js-map-geo-btn]") as GeoBtn
+    this.map.addControl(elementControl(geoBtn), "bottom-right")
     geoBtn.addEventListener("arbolado:geo/searching", () => window.Arbolado.setLoading(true))
     geoBtn.addEventListener("arbolado:geo/error", () => window.Arbolado.setLoading(false))
     geoBtn.addEventListener("arbolado:geo/success", (event) => {

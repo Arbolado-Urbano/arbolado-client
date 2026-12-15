@@ -140,26 +140,27 @@
       </div>
     </div>
 
+    <!-- Address search and map buttons over the map's top right corner -->
     <div class="floating-content">
-      <div class="d-flex gap-1">
-        <button type="button" class="btn btn-secondary w-100" js-modal-open="add-tree">
-          <arbolado-icon name="square-plus"></arbolado-icon>
-          Agregar árbol
-        </button>
-        <button id="filters-menu-btn" type="button" class="btn btn-secondary w-100" js-modal-open="filters">
+      <arbolado-address-lookup class="address-search" js-address-lookup></arbolado-address-lookup>
+      <div class="mapboxgl-ctrl-group" role="group" aria-label="Árboles">
+        <button id="filters-menu-btn" type="button" aria-label="Filtros" title="Filtros" js-modal-open="filters" js-filters-btn>
           <arbolado-icon name="sliders-horizontal"></arbolado-icon>
-          Filtros
+        </button>
+        <!-- Shown once the map has loaded -->
+        <button type="button" class="d-none" aria-label="Lista de árboles" title="Lista de árboles" js-modal-open="tree-list">
+          <arbolado-icon name="list"></arbolado-icon>
         </button>
       </div>
+    </div>
 
-      <arbolado-address-lookup class="address-search" js-address-lookup></arbolado-address-lookup>
-      <div class="d-flex justify-content-end gap-1">
-        <!-- Shown once the map has loaded -->
-        <button type="button" class="btn btn-secondary d-none" js-modal-open="tree-list">
-          <arbolado-icon name="list"></arbolado-icon>
-          Lista de árboles
+    <!-- Moved by the map to its bottom right corner -->
+    <div hidden>
+      <arbolado-geo-btn class="mapboxgl-ctrl mapboxgl-ctrl-group" js-map-geo-btn></arbolado-geo-btn>
+      <div class="mapboxgl-ctrl mapboxgl-ctrl-group" js-map-add-tree>
+        <button type="button" aria-label="Agregar árbol" title="Agregar árbol" js-modal-open="add-tree">
+          <arbolado-icon name="map-pin-plus-inside"></arbolado-icon>
         </button>
-        <arbolado-geo-btn js-map-geo-btn></arbolado-geo-btn>
       </div>
     </div>
   </main>
