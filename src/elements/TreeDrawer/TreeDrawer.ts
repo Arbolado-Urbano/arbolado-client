@@ -254,6 +254,11 @@ export default class TreeModal extends HTMLElement {
     return `${day}/${month}/${date.getFullYear()}`
   }
 
+  /**
+   * Fetches a tree and opens the drawer with its data, or replaces the tree shown if it's already open.
+   * @param treeId - ID of the tree to display.
+   * @param updateURL - Whether to push the tree's URL to the history.
+   */
   async displayTree(treeId: string, updateURL: boolean = true) {
     try {
       const response = await window.Arbolado.fetchAPI(`/arboles/${treeId}`)
@@ -286,14 +291,15 @@ export default class TreeModal extends HTMLElement {
       this.setTreeValue('streetview', tree.streetview, 'src')
       this.setTreeRecords(tree)
 
-      // Open the drawer
+      // Open the drawer. If it's already open (another tree was clicked), keep the Esc handler and the URL to restore on close
+      const wasOpen = this.open
       this.classList.add('show')
-      window.Arbolado.callOnEscPush(this.close)
+      if (!wasOpen) window.Arbolado.callOnEscPush(this.close)
       window.Arbolado.toggleOverlay(true)
       this.open = true
 
       if (updateURL) {
-        this.previousUrl = window.location.toString()
+        if (!wasOpen) this.previousUrl = window.location.toString()
         const url = `${window.location.protocol}//${window.location.host}${treeLink}`
         history.pushState(null, '', url)
       }

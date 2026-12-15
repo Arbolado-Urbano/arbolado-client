@@ -26,7 +26,7 @@ export const jsonResponse = (body: unknown, init?: ResponseInit) => new Response
  * @return The mocked fetch function, to inspect calls.
  */
 export const mockFetch = (routes: Record<string, RouteHandler>) => {
-  const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+  const fetchMock = vi.fn(async (input: RequestInfo | URL, _init?: RequestInit) => {
     const url = new URL(input.toString())
     const handler = routes[url.pathname]
     if (!handler) return new Response('Not found', { status: 404 })

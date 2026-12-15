@@ -21,7 +21,12 @@ export default defineConfig({
   test: {
     environment: 'happy-dom',
     setupFiles: ['src/test/setup.ts'],
-    env: { VITE_API_URL: 'https://api.test', VITE_NOMINATIM_URL: 'https://nominatim.test/search' },
+    env: {
+      VITE_API_URL: 'https://api.test',
+      VITE_NOMINATIM_URL: 'https://nominatim.test/search',
+      VITE_GOOGLE_MAPS_STREET_VIEW_URL: 'https://streetview.test/embed?mode=streetview',
+      VITE_GOOGLE_MAPS_API_KEY: 'test-key',
+    },
     restoreMocks: true,
     unstubGlobals: true,
   },

@@ -278,6 +278,11 @@ export default class AddTreeForm extends HTMLElement {
     }
   }
 
+  /**
+   * Moves to a step, validating the current one when moving forward and the census code when leaving the ID step.
+   * @param index - Index of the step to go to.
+   * @param skipCodeValidation - Skip validating the census code against the API.
+   */
   private async goStep(index: number, skipCodeValidation?: boolean) {
     if ((index >= STEP_LABELS.length) || (index < 0)) return
     if ((index > this.step.index) && (!this.isValidCurrentStep())) return
@@ -296,7 +301,14 @@ export default class AddTreeForm extends HTMLElement {
           const body = new FormData()
           body.set('captcha', token)
           body.set('code', this.codeInput.value)
-          const response = await window.Arbolado.fetchAPI('/usuarios', { method: 'POST', body })
+          let response
+          try {
+            response = await window.Arbolado.fetchAPI('/usuarios', { method: 'POST', body })
+          } catch (error) {
+            console.error(error)
+            window.Arbolado.alert('danger', 'Ocurrió un error al validar tu código. Intenta nuevamente más tarde.')
+            return
+          }
           if (!response.ok) {
             if (response.status === 500) {
               window.Arbolado.alert('danger', 'Ocurrió un error al validar tu código. Intenta nuevamente más tarde.')
@@ -566,6 +578,7 @@ export default class AddTreeForm extends HTMLElement {
 
   private toDecimal = (value: FormDataEntryValue) => value.toString().replace(',', '.')
 
+  /** Sends the tree to the API: to `/arboles` for censists, to `/aportes` for contributors. */
   private async submit() {
     let token
     try {
@@ -630,14 +643,21 @@ export default class AddTreeForm extends HTMLElement {
 
     // Submit
     const requestUrl = `/${this.personalDataTabGroup.currentTab() === 'code' ? 'arboles' : 'aportes'}`
-    const response = await window.Arbolado.fetchAPI(requestUrl, { method: 'POST', body })
+    let response
+    try {
+      response = await window.Arbolado.fetchAPI(requestUrl, { method: 'POST', body })
+    } catch (error) {
+      console.error(error)
+      window.Arbolado.alert('danger', 'Ocurrió un error. Intenta nuevamente más tarde.')
+      return
+    }
     if (response.status === 409) {
       // The email belongs to a census source: they must use their code instead
       await this.goStep(0)
       this.personalDataTabGroup.show('code')
       this.censusEmailError.classList.remove('d-none')
     } else if (!response.ok) {
-      alert('Ocurrió un error, intentá de nuevo más tarde')
+      window.Arbolado.alert('danger', 'Ocurrió un error. Intenta nuevamente más tarde.')
     } else {
       if (this.geoInput.value) {
         const [lat, lng] = this.geoInput.value.split(',').map(Number)
