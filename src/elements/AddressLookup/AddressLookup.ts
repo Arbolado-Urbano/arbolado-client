@@ -78,7 +78,7 @@ export default class AddressLookup extends HTMLElement {
     for (const result of results) {
       const templateClone = this.itemTemplate.content.cloneNode(true) as HTMLElement
       const btn = templateClone.querySelector('[js-address-lookup-item-btn]') as HTMLButtonElement
-      btn.innerText = result.display_name
+      btn.textContent = result.display_name
       btn.addEventListener('click', () => this.selectAddress(result))
       this.resultsElement.appendChild(templateClone)
     }

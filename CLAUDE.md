@@ -11,14 +11,14 @@ Vanilla TypeScript + Vite, no framework. Bootstrap 5 (SCSS), Mapbox GL. Node 26.
 - `npm run dev` — dev server (needs the API running)
 - `npm run typecheck` — `tsc`
 - `npm run lint` — oxlint
-- `npm test` — Vitest (happy-dom + fake-indexeddb); `npm run test:watch` while developing. Verify changes with `test`, `typecheck` and `lint`.
+- `npm test` — Vitest (jsdom + fake-indexeddb); `npm run test:watch` while developing. Verify changes with `test`, `typecheck` and `lint`.
 
 ## Tests
 
 - Colocated as `*.test.ts` next to the code. Shared setup in `src/test/setup.ts`, helpers in `src/test/helpers.ts`.
 - `setupArbolado()` creates `window.Arbolado` with mocked species; `mockFetch()` stubs API routes by path.
-- `setup.ts` patches happy-dom where it differs from browsers (e.g. `innerHTML` parses into a fragment first, so nested custom elements connect with their children).
-- Components that need a map (`GeoInput`, `MapElement`) can't run in happy-dom: replace them with a fake element, as `AddTreeForm.test.ts` does.
+- jsdom has no layout, so no `innerText`: use `textContent` to set text.
+- Components that need a map (`GeoInput`, `MapElement`) can't run in jsdom: replace them with a fake element, as `AddTreeForm.test.ts` does.
 
 ## Architecture
 

@@ -108,7 +108,7 @@ export default class SpeciesSelect extends HTMLElement {
       this.btnElement.disabled = false
       this.value = null
       this.setValue(null)
-      this.btnElement.innerText = 'Seleccionar'
+      this.btnElement.textContent = 'Seleccionar'
     }
   }
 
@@ -202,14 +202,14 @@ export default class SpeciesSelect extends HTMLElement {
   private updateBtnLabel() {
     this.btnElement.innerHTML = ''
     if (this.value) {
-      this.btnElement.innerText = this.value.nombre_cientifico
+      this.btnElement.textContent = this.value.nombre_cientifico
       const commonName = document.createElement('small')
       commonName.classList.add('muted-text')
       commonName.classList.add('ms-1')
-      commonName.innerText = this.value.nombre_comun ?? this.value.nombre_cientifico
+      commonName.textContent = this.value.nombre_comun ?? this.value.nombre_cientifico
       this.btnElement.appendChild(commonName)
     } else {
-      this.btnElement.innerText = this.noSelectionElement.nombre_cientifico
+      this.btnElement.textContent = this.noSelectionElement.nombre_cientifico
     }
   }
 
@@ -222,8 +222,8 @@ export default class SpeciesSelect extends HTMLElement {
     item.dataset['index'] = index.toString()
     btn.dataset['index'] = index.toString()
     btn.id = `${this.btnElement.getAttribute('aria-controls')}-${index}`
-    scientificName.innerText = species?.nombre_cientifico ?? ''
-    commonName.innerText = species?.nombre_comun ?? ''
+    scientificName.textContent = species?.nombre_cientifico ?? ''
+    commonName.textContent = species?.nombre_comun ?? ''
     if (species.url === EMPTY_PLANTER_URL) {
       item.hidden = true
     } else {

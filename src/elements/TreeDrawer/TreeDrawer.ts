@@ -123,7 +123,7 @@ export default class TreeModal extends HTMLElement {
       if (attribute) treeData.element.setAttribute(attribute, value)
       else {
         if (name === 'nombre') treeData.element.innerHTML = `${treeData.label || ''} <strong>${value}</strong>`
-        else treeData.element.innerText = `${treeData.label || ''} ${value}`
+        else treeData.element.textContent = `${treeData.label || ''} ${value}`
       }
     } else {
       treeData.element.classList.add('d-none')
@@ -169,11 +169,11 @@ export default class TreeModal extends HTMLElement {
       const collapseId = `tree-record-${record.id}`
       collapseElement.id = collapseId
       toggle.setAttribute('aria-controls', collapseId)
-      dateElement.innerText = this.formatDate(record.fecha_creacion)
-      sourceNameElement.innerText = nombre
+      dateElement.textContent = this.formatDate(record.fecha_creacion)
+      sourceNameElement.textContent = nombre
       this.renderRecordData(recordElement.querySelector('[js-record-data]') as HTMLElement, record)
       if (!descripcion) descriptionElement.remove()
-      else descriptionElement.innerText = descripcion
+      else descriptionElement.textContent = descripcion
       if (!url) urlElement.remove()
       else urlElement.href = url
       if (!facebook) facebookElement.remove()
@@ -224,7 +224,7 @@ export default class TreeModal extends HTMLElement {
     const data = record ? this.formatRecord(record) : []
     for (const [label, value] of data) {
       const element = document.createElement('span')
-      element.innerText = `${label}: ${value}`
+      element.textContent = `${label}: ${value}`
       container.appendChild(element)
     }
     container.classList.toggle('d-none', !data.length)
