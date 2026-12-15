@@ -15,6 +15,7 @@ import Alert from './elements/Alert/Alert'
 import TabGroup from './elements/TabGroup'
 import GeoBtn from './elements/GeoBtn/GeoBtn'
 import Modal from './elements/Modal'
+import Icon from './elements/Icon'
 
 declare global {
   interface Window {
@@ -28,7 +29,8 @@ declare global {
 
 window.Arbolado = new Arbolado()
 
-// Define custom elements. Modal goes first: other elements render modals in their templates
+// Define custom elements. Icon and Modal go first: other elements render them in their templates
+customElements.define('arbolado-icon', Icon)
 customElements.define('arbolado-modal', Modal)
 customElements.define('arbolado-loader', Loader)
 customElements.define('arbolado-form', SearchForm)

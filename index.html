@@ -86,43 +86,43 @@
         </h1>
       </div>
       <button class="navbar-toggler" type="button" aria-controls="main-menu" aria-expanded="false" aria-label="Ver/ocultar navegación" js-main-menu-toggle>
-        <span class="navbar-toggler-icon"></span>
+        <arbolado-icon name="menu" class="navbar-toggler-icon"></arbolado-icon>
       </button>
       <div class="collapse navbar-collapse" id="main-menu">
         <ul class="navbar-nav ms-auto my-2 my-lg-0">
           <li class="nav-item">
             <a class="nav-link" href="/notas" target="_blank">
-              <i class="fas fa-solid fa-file-pen"></i>
+              <arbolado-icon name="file-pen"></arbolado-icon>
               Notas
             </a>
           </li>
           <li class="nav-item">
             <button class="nav-link" type="button" js-modal-open="instructions">
-              <i class="fas fa-question-circle"></i>
+              <arbolado-icon name="circle-question-mark"></arbolado-icon>
               Ayuda
             </button>
           </li>
           <li class="nav-item">
             <button class="nav-link" type="button" js-modal-open="about">
-              <i class="fas fa-circle-info"></i>
+              <arbolado-icon name="info"></arbolado-icon>
               Proyecto
             </button>
           </li>
           <li class="nav-item d-none" js-donaciones>
             <a class="nav-link" href="https://cafecito.app/arboladomapa" target="_blank">
-              <i class="fas fa-coffee"></i>
+              <arbolado-icon name="coffee"></arbolado-icon>
               Donaciones
             </a>
           </li>
           <li class="nav-item">
             <button class="nav-link" type="button" js-modal-open="follow">
-              <i class="fas fa-heart"></i>
+              <arbolado-icon name="heart"></arbolado-icon>
               Seguinos
             </button>
           </li>
           <li class="nav-item">
             <button class="nav-link" type="button" js-modal-open="privacy">
-              <i class="fas fa-scroll"></i>
+              <arbolado-icon name="scroll"></arbolado-icon>
               Privacidad
             </button>
           </li>
@@ -143,11 +143,11 @@
     <div class="floating-content">
       <div class="d-flex gap-1 mb-2">
         <button type="button" class="btn btn-secondary w-100" js-modal-open="add-tree">
-          <i class="fa-solid fa-plus-square"></i>
+          <arbolado-icon name="square-plus"></arbolado-icon>
           Agregar árbol
         </button>
         <button id="filters-menu-btn" type="button" class="btn btn-secondary w-100" js-modal-open="filters">
-          <i class="fas fa-sliders"></i>
+          <arbolado-icon name="sliders-horizontal"></arbolado-icon>
           Filtros
         </button>
       </div>
@@ -161,7 +161,7 @@
     <dialog class="modal fade" tabindex="-1" aria-labelledby="filters-menu-btn" js-dialog>
       <aside class="offcanvas" js-modal-content>
         <div class="p-4">
-          <button type="button" class="btn-close position-absolute top-0 end-0 me-2 mt-2" aria-label="Cerrar" js-modal-close></button>
+          <button type="button" class="btn-close position-absolute top-0 end-0 me-2 mt-2" aria-label="Cerrar" js-modal-close><arbolado-icon name="x"></arbolado-icon></button>
 
           <arbolado-form js-arbolado-form></arbolado-form>
 
@@ -203,8 +203,7 @@
             <h4 id="about-title">
               ¿De qué se trata?
             </h4>
-            <button type="button" class="btn-close" js-modal-close aria-label="Cerrar">
-            </button>
+            <button type="button" class="btn-close" js-modal-close aria-label="Cerrar"><arbolado-icon name="x"></arbolado-icon></button>
           </div>
           <div class="modal-body pb-0">
             <p>
@@ -271,32 +270,26 @@
             <p>
               <a href="https://www.linkedin.com/in/martinsimonyan" class="btn btn-outline-dark" target="_blank">
                 Más información sobre Martín
-                <i class="fas fa-caret-right fa-sm"></i>
+                <arbolado-icon name="chevron-right"></arbolado-icon>
               </a>
             </p>
             <p>
               <a href="https://ares.uy" class="btn btn-outline-dark" target="_blank">
                 Más información sobre Fermín
-                <i class="fas fa-caret-right fa-sm"></i>
+                <arbolado-icon name="chevron-right"></arbolado-icon>
               </a>
             </p>
             <hr>
             <div class="row">
               <div class="col-lg-6 mb-3">
                 <a class="text-decoration-none" href="https://github.com/Arbolado-Urbano" target="_blank">
-                  <span class="fa-stack fa-2x">
-                    <i class="fas fa-circle fa-stack-2x"></i>
-                    <i class="fab fa-github fa-stack-1x fa-inverse"></i>
-                  </span>
+                  <span class="icon-circle"><arbolado-icon name="brand-github"></arbolado-icon></span>
                   Ver en GitHub
                 </a>
               </div>
               <div class="col-lg-6 mb-3">
                 <a class="text-decoration-none" href="https://www.instagram.com/arbolado.urbano/" target="_blank">
-                  <span class="fa-stack fa-2x">
-                    <i class="fas fa-circle fa-stack-2x"></i>
-                    <i class="fab fa-instagram fa-stack-1x fa-inverse"></i>
-                  </span>
+                  <span class="icon-circle"><arbolado-icon name="brand-instagram"></arbolado-icon></span>
                   Seguir en Instagram
                 </a>
               </div>
@@ -324,26 +317,19 @@
             <h4 id="follow-title">
               Te esperamos en nuestras redes
             </h4>
-            <button type="button" class="btn-close" js-modal-close aria-label="Cerrar">
-            </button>
+            <button type="button" class="btn-close" js-modal-close aria-label="Cerrar"><arbolado-icon name="x"></arbolado-icon></button>
           </div>
           <div class="modal-body pt-4 pb-0">
             <div class="row">
               <div class="col-lg-6 mb-4">
                 <a class="text-decoration-none" href="https://github.com/Arbolado-Urbano" target="_blank">
-                  <span class="fa-stack fa-2x">
-                    <i class="fas fa-circle fa-stack-2x"></i>
-                    <i class="fab fa-github fa-stack-1x fa-inverse"></i>
-                  </span>
+                  <span class="icon-circle"><arbolado-icon name="brand-github"></arbolado-icon></span>
                   Ver en GitHub
                 </a>
               </div>
               <div class="col-lg-6 mb-4">
                 <a class="text-decoration-none" href="https://www.instagram.com/arbolado.urbano/" target="_blank">
-                  <span class="fa-stack fa-2x">
-                    <i class="fas fa-circle fa-stack-2x"></i>
-                    <i class="fab fa-instagram fa-stack-1x fa-inverse"></i>
-                  </span>
+                  <span class="icon-circle"><arbolado-icon name="brand-instagram"></arbolado-icon></span>
                   Seguir en Instagram
                 </a>
               </div>
@@ -368,14 +354,13 @@
             <h4 id="instructions-title">
               Instrucciones
             </h4>
-            <button type="button" class="btn-close" js-modal-close aria-label="Cerrar">
-            </button>
+            <button type="button" class="btn-close" js-modal-close aria-label="Cerrar"><arbolado-icon name="x"></arbolado-icon></button>
           </div>
           <div class="modal-body">
             Para empezar podés:
             <ul>
-              <li>Hacer click en el mapa para colocar una marca <i class="fa-solid fa-map-marker-alt"></i> y buscar por zona</li>
-              <li>Hacer click en el botón de filtros <i class="fa-solid fa-sliders"></i> para seleccionar una especie</li>
+              <li>Hacer click en el mapa para colocar una marca <arbolado-icon name="map-pin"></arbolado-icon> y buscar por zona</li>
+              <li>Hacer click en el botón de filtros <arbolado-icon name="sliders-horizontal"></arbolado-icon> para seleccionar una especie</li>
             </ul>
             <p>
               Si tienes consultas, sugerencias o deseas colaborar con nosotros, puedes escribirnos a
@@ -401,8 +386,7 @@
             <h4 id="privacy-title">
               Política de privacidad
             </h4>
-            <button type="button" class="btn-close" js-modal-close aria-label="Cerrar">
-            </button>
+            <button type="button" class="btn-close" js-modal-close aria-label="Cerrar"><arbolado-icon name="x"></arbolado-icon></button>
           </div>
           <div class="modal-body">
             <p>

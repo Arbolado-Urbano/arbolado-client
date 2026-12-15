@@ -1,5 +1,4 @@
-<button type="button" class="btn-close tree-drawer__close" aria-label="Cerrar" js-close>
-</button>
+<button type="button" class="btn-close tree-drawer__close" aria-label="Cerrar" js-close><arbolado-icon name="x"></arbolado-icon></button>
 <h1 class="d-grid">
   <span js-tree-data="nombre_cientifico"></span>
   <small js-tree-data="nombre_comun"></small>
@@ -12,7 +11,7 @@
   <span class="d-grid" js-record-data></span>
 </p>
 <p>
-  <i class="fa-solid fa-map-marker-alt"></i>
+  <arbolado-icon name="map-pin"></arbolado-icon>
   <span js-tree-data="espacio_verde"></span>
   <span js-tree-data="calle">
   </span>
@@ -51,14 +50,14 @@
     <div class="tree-drawer__tree-code mb-3">
       <code js-tree-data="id"></code>
       <a class="tree-drawer__tree-code-link" js-tree-data="link" href="/arbol" target="_blank" aria-label="Abrir la ficha de este árbol">
-        <i class="fa-solid fa-external-link-alt" aria-hidden="true"></i>
+        <arbolado-icon name="external-link"></arbolado-icon>
       </a>
     </div>
     <p>
       Podés usarlo para reportar datos incorrectos enviando el código con
       los comentarios que quieras hacer escribiendo un correo a
       <a href="mailto:aportes@arboladourbano.com" target="_blank" class="text-nowrap">
-        <i class="fa-solid fa-envelope"></i> aportes@arboladourbano.com
+        <arbolado-icon name="mail"></arbolado-icon> aportes@arboladourbano.com
       </a>
       <br>
       ¡Gracias!

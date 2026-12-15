@@ -30,3 +30,8 @@
 .mapboxgl-ctrl button.active:hover {
   color: #000;
 }
+
+/* Mapbox controls set a small font size */
+.map-layer-switcher arbolado-icon {
+  font-size: 1rem;
+}

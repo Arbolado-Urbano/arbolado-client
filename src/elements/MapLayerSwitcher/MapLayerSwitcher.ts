@@ -16,7 +16,7 @@ export class MapLayerSwitcher implements IControl {
   onAdd = (map: Map) => {
     this.map = map
     this.container = document.createElement('div')
-    this.container.className = 'mapboxgl-ctrl mapboxgl-ctrl-group'
+    this.container.className = 'mapboxgl-ctrl mapboxgl-ctrl-group map-layer-switcher'
     this.container.setAttribute('role', 'group')
     this.container.setAttribute('aria-label', 'Capa')
 

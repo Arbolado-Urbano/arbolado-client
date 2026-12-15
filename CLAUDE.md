@@ -4,7 +4,7 @@ Frontend for Arbolado Urbano (collaborative map of urban trees). Talks to the se
 
 ## Stack
 
-Vanilla TypeScript + Vite, no framework. Plain CSS, Mapbox GL. Node 26.
+Vanilla TypeScript + Vite, no framework. Plain CSS, Mapbox GL, Lucide icons. Node 26.
 
 No CSS framework: the markup uses Bootstrap-like class names (`btn`, `form-control`, `d-none`, `mb-3`...), but they're our own CSS and only the ones in use exist. Check the stylesheets before using one.
 
@@ -39,6 +39,7 @@ No CSS framework: the markup uses Bootstrap-like class names (`btn`, `form-contr
 - JSDoc on every function, method, class, property and exported type/constant. Use `@param name - Description.` and `@return Description.` with no types (TS has them). Much existing code predates these rules: bring any code you touch up to these conventions.
 - Use `//` for all other comments, even multi-line ones. `/** */` is only for JSDoc.
 - Styles live in `src/styles/`, imported from `src/styles/index.css` into cascade layers (`vendor, base, components, utilities`: later layers win whatever the specificity), not next to the components. Custom elements' styles go in `elements/<name>.css`, shared components (buttons, forms, modals...) in `components/`, single-purpose classes in `utilities.css`. Use the custom properties in `variables.css`.
+- Icons are `<arbolado-icon name="<lucide-name>">` (`src/elements/Icon.ts`), sized and colored like the text around them. Only the icons listed in its `icons` map are bundled: add new ones there. Lucide has no brand logos: those (`brand-*`) are paths from Simple Icons.
 - Modals are `<arbolado-modal>` elements (`src/elements/Modal.ts`), opened by `[js-modal-open="<name>"]` buttons. They're modal dialogs (top layer, rest of the page inert): anything that must show over them is a `popover="manual"` shown after them (loader, alerts) or lives inside the dialog (captcha). Opening one adds a history entry so the back button closes it: add URLs to the history with `Arbolado.pushHistory` (it replaces an open modal's entry), not `history.pushState`, and react to back/forward with `arbolado:url/change`, not `popstate`.
 
 ## Maintaining this file

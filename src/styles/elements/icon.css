@@ -1,0 +1,31 @@
+/* An icon a bit bigger than the text around it (Lucide leaves a margin around its drawings), centered on it */
+arbolado-icon {
+  display: inline-block;
+  height: 1.25em;
+  vertical-align: -.25em;
+  width: 1.25em;
+
+  svg {
+    display: block;
+    height: 100%;
+    width: 100%;
+  }
+}
+
+/* An icon in white, in a circle of the text's color */
+.icon-circle {
+  align-items: center;
+  background-color: currentColor;
+  border-radius: 50%;
+  display: inline-flex;
+  font-size: 2rem;
+  height: 2em;
+  justify-content: center;
+  margin-inline: .25em;
+  vertical-align: middle;
+  width: 2em;
+
+  arbolado-icon {
+    color: #fff;
+  }
+}

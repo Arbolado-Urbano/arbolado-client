@@ -4,11 +4,6 @@
 */
 @layer vendor, base, components, utilities;
 
-/* Fontawesome */
-@import '@fortawesome/fontawesome-free/css/fontawesome.css' layer(vendor);
-@import '@fortawesome/fontawesome-free/css/solid.css' layer(vendor);
-@import '@fortawesome/fontawesome-free/css/brands.css' layer(vendor);
-
 /* Mapbox */
 @import 'mapbox-gl/dist/mapbox-gl.css' layer(vendor);
 
@@ -35,6 +30,7 @@
 @import './elements/alert.css' layer(components);
 @import './elements/captcha.css' layer(components);
 @import './elements/geo-input.css' layer(components);
+@import './elements/icon.css' layer(components);
 @import './elements/img-crop.css' layer(components);
 @import './elements/loader.css' layer(components);
 @import './elements/map.css' layer(components);

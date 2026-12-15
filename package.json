@@ -17,7 +17,7 @@
     "test:watch": "vitest"
   },
   "dependencies": {
-    "@fortawesome/fontawesome-free": "7.3.1",
+    "lucide": "1.89.0",
     "mapbox-gl": "3.36.1"
   },
   "devDependencies": {
