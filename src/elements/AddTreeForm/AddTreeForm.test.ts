@@ -14,8 +14,6 @@ class FakeGeoInput extends HTMLElement {
   setCenter = vi.fn()
   /** Clears the selected coordinates. */
   clear = vi.fn(() => { this.value = null })
-  /** Resizes the map. */
-  resize = vi.fn()
 }
 
 customElements.define('arbolado-modal', Modal)
@@ -219,15 +217,13 @@ describe('AddTreeForm', () => {
   })
 
   describe('modal', () => {
-    it('resizes the map when opened, and keeps the step when reopened', async () => {
-      const { form, geoInput } = await render()
-      expect(geoInput.resize).toHaveBeenCalledOnce()
+    it('keeps the step when reopened', async () => {
+      const { form } = await render()
       await fillContributor(form)
       const modal = $<Modal>(form, '[js-modal]')
       modal.hide()
       modal.show()
       await settle()
-      expect(geoInput.resize).toHaveBeenCalledTimes(2)
       expect(currentStep(form)).toBe('location')
     })
 

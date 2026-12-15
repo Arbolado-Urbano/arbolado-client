@@ -199,8 +199,6 @@ export default class AddTreeForm extends HTMLElement {
     this.submitBtn.addEventListener('click', () => this.submit())
 
     this.modal.addEventListener('arbolado:modal/open', async () => {
-      // The map only gets its size once the modal is displayed
-      this.geoInput.resize()
       if (this.step.index === 0) await this.goToFirstStep()
     })
 

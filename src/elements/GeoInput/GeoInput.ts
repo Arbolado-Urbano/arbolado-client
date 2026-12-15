@@ -27,6 +27,8 @@ export default class GeoInput extends HTMLElement {
   private map!: Map
   /** Marker on the selected coordinates. */
   private marker?: Marker
+  /** Resizes the map whenever its container changes size, e.g. when the form step holding it is shown. */
+  private resizeObserver?: ResizeObserver
   /** Whether the element has been set up: connectedCallback runs again every time it's moved. */
   private initialized = false
 
@@ -89,6 +91,11 @@ export default class GeoInput extends HTMLElement {
     // Layer switcher
     this.map.addControl(new MapLayerSwitcher('streets'), 'bottom-right')
 
+    // The map is created while hidden (in a closed modal, in a hidden form step), when its container has no size, so
+    // Mapbox falls back to a 400x300 canvas. It only tracks window resizes on its own: watch the container instead
+    this.resizeObserver = new ResizeObserver(() => this.map.resize())
+    this.resizeObserver.observe(this.map.getContainer())
+
     this.addressLookup.addEventListener('arbolado:address/selected', ({ detail }) => this.setValue(detail))
   }
 
@@ -118,10 +125,6 @@ export default class GeoInput extends HTMLElement {
 
   setCenter = (lat: number, lng: number) => {
     this.map.panTo({ lat, lng })
-  }
-
-  resize = () => {
-    this.map.resize()
   }
 
   static get formAssociated() { return true }
