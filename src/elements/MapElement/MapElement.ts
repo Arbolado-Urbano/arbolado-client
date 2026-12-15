@@ -79,9 +79,12 @@ export default class MapElement extends HTMLElement {
       } else {
         document.addEventListener("arbolado:species/loaded", this.init)
       }
-      this.map.on("style.load", async () => {
-        await this.loadTrees(false)
-        window.Arbolado.dataSource.addLayers(this.map, SOURCE_ID, CLUSTER_LAYER_ID, CLUSTER_COUNT_LAYER_ID, ICON_LAYER_ID)
+      // Switching styles drops the source and layers: add them back
+      this.map.on("style.load", () => {
+        this.whileLoading(async () => {
+          await this.showTrees(false)
+          await this.addLayers()
+        }).catch(console.error)
       })
     })
 
@@ -116,12 +119,57 @@ export default class MapElement extends HTMLElement {
     this.map.flyTo({ center, zoom, bearing: BEARING })
   }
 
-  loadTrees = async (reCenter: boolean = true) => {
+  /**
+   * Loads the trees matching the current filters, showing the loader until they're rendered.
+   *
+   * @param reCenter - Whether to fit the map to the results.
+   * @return Promise that resolves once the trees are rendered.
+   */
+  loadTrees = (reCenter: boolean = true) => this.whileLoading(() => this.showTrees(reCenter))
+
+  /**
+   * Loads the trees matching the current filters into the map source.
+   *
+   * @param reCenter - Whether to fit the map to the results once they're rendered.
+   */
+  private showTrees = async (reCenter: boolean = true) => {
     const trees = await window.Arbolado.dataSource.loadTrees(this.map, SOURCE_ID, CLUSTER_MAX_ZOOM)
     if (reCenter) {
       this.map.once("idle", () => this.zoomToFilteredResults(trees.features))
     }
   }
+
+  /**
+   * Adds the tree layers (clusters, counts and icons) to the map.
+   */
+  private addLayers = () => window.Arbolado.dataSource.addLayers(this.map, SOURCE_ID, CLUSTER_LAYER_ID, CLUSTER_COUNT_LAYER_ID, ICON_LAYER_ID)
+
+  /**
+   * Shows the loader while a task runs and until the map has rendered its result.
+   *
+   * @param task - Task that changes what the map shows.
+   * @return Promise that resolves once the map is done rendering, or rejects if the task fails.
+   */
+  private whileLoading = async (task: () => Promise<void>) => {
+    window.Arbolado.setLoading(true)
+    try {
+      await task()
+      await this.rendered()
+    } finally {
+      window.Arbolado.setLoading(false)
+    }
+  }
+
+  /**
+   * Waits for the map to finish loading and rendering everything it has pending.
+   *
+   * @return Promise that resolves on the map's next "idle" event.
+   */
+  private rendered = () => new Promise<void>(resolve => {
+    this.map.once("idle", () => resolve())
+    // Make sure a frame gets rendered, so "idle" fires even if there was nothing pending
+    this.map.triggerRepaint()
+  })
 
   private zoomToFilteredResults = (features: any[]) => {
     if (!this.zoomOnResults) {
@@ -142,11 +190,16 @@ export default class MapElement extends HTMLElement {
     })
   }
 
+  /**
+   * Loads the trees and their layers for the first time.
+   */
   private init = async () => {
     try {
       this.map.once("idle", () => window.Arbolado.emitEvent(this, "arbolado:map/loaded"))
-      await this.loadTrees()
-      window.Arbolado.dataSource.addLayers(this.map, SOURCE_ID, CLUSTER_LAYER_ID, CLUSTER_COUNT_LAYER_ID, ICON_LAYER_ID)
+      await this.whileLoading(async () => {
+        await this.showTrees()
+        await this.addLayers()
+      })
     } catch (err) {
       console.error(err)
     }

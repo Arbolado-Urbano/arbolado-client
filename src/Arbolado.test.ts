@@ -37,6 +37,27 @@ describe('Arbolado', () => {
     })
   })
 
+  describe('setLoading', () => {
+    it('stays loading until every overlapping task has ended', () => {
+      const states: boolean[] = []
+      document.addEventListener('arbolado:loading', event => states.push(event.detail.loading))
+      arbolado.setLoading(true)
+      arbolado.setLoading(true)
+      arbolado.setLoading(false)
+      expect(states).toEqual([true])
+      arbolado.setLoading(false)
+      expect(states).toEqual([true, false])
+    })
+
+    it('ignores extra ends', () => {
+      const states: boolean[] = []
+      document.addEventListener('arbolado:loading', event => states.push(event.detail.loading))
+      arbolado.setLoading(false)
+      arbolado.setLoading(true)
+      expect(states).toEqual([true])
+    })
+  })
+
   describe('fetchAPI', () => {
     it('prefixes the API URL and asks for JSON', async () => {
       const fetchMock = mockFetch({ '/arboles': () => [] })

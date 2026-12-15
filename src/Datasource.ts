@@ -198,23 +198,35 @@ export class Datasource {
     }
   }
 
+  /**
+   * Loads the filtered trees into a map source, creating the source if needed.
+   *
+   * @param map - Map to load the trees into.
+   * @param sourceId - ID of the GeoJSON source.
+   * @param clusterMaxZoom - Max zoom at which points get clustered.
+   * @param filters - Filters to apply. Defaults to the current filters (this.filters).
+   * @return Promise that resolves the GeoJSON with the loaded trees.
+   */
   public loadTrees = async (map: MapboxMap, sourceId: string, clusterMaxZoom: number, filters: Filters = this.filters) => {
     window.Arbolado.setLoading(true)
-    const trees = await this.getTrees(filters)
-    const source = map.getSource<GeoJSONSource>(sourceId)
-    if (!source) {
-      map.addSource(sourceId, {
-        type: "geojson",
-        data: trees,
-        cluster: true,
-        clusterMaxZoom,
-        clusterRadius: 80
-      })
-    } else {
-      source.setData(trees)
+    try {
+      const trees = await this.getTrees(filters)
+      const source = map.getSource<GeoJSONSource>(sourceId)
+      if (!source) {
+        map.addSource(sourceId, {
+          type: "geojson",
+          data: trees,
+          cluster: true,
+          clusterMaxZoom,
+          clusterRadius: 80
+        })
+      } else {
+        source.setData(trees)
+      }
+      return trees
+    } finally {
+      window.Arbolado.setLoading(false)
     }
-    window.Arbolado.setLoading(false)
-    return trees
   }
 
   public addLayers = async (map: MapboxMap, sourceId: string, clusterLayerId: string, clusterCountLayerId: string, iconLayerId: string) => {

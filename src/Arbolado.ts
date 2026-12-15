@@ -19,6 +19,8 @@ export default class Arbolado {
   species?: Species[]
   queryParams: URLSearchParams
   dataSource = new Datasource()
+  /** Number of tasks currently loading: the loader stays visible until all of them are done. */
+  private loadingCount = 0
 
   constructor() {
     this.loadSpecies()
@@ -46,8 +48,20 @@ export default class Arbolado {
     element.dispatchEvent(new CustomEvent(name, { detail: data[0] }))
   }
 
+  /**
+   * Marks the start or end of a loading task. Tasks can overlap or nest, so `arbolado:loading` is only
+   * emitted when the first one starts and when the last one ends.
+   *
+   * @param loading - Whether a task is starting (true) or ending (false).
+   */
   setLoading = (loading: boolean) => {
-    this.emitEvent(document, 'arbolado:loading', { loading })
+    if (loading) {
+      this.loadingCount++
+      if (this.loadingCount === 1) this.emitEvent(document, 'arbolado:loading', { loading })
+    } else if (this.loadingCount > 0) {
+      this.loadingCount--
+      if (this.loadingCount === 0) this.emitEvent(document, 'arbolado:loading', { loading })
+    }
   }
 
   pushURL = (path: string) => {
