@@ -22,24 +22,39 @@ export default class Captcha extends HTMLElement {
     return this.getAttribute('data-sitekey') || ''
   }
 
+  /**
+   * Shows the widget and runs the challenge, rendering the widget first if needed.
+   *
+   * @return Promise that resolves with the captcha token, or rejects if Turnstile fails.
+   */
   execute(): Promise<string> {
-    this.classList.add("show")
+    this.classList.add('show')
     if (!this.rendered) this.render()
     return new Promise((resolve, reject) => {
-      document.addEventListener('arbolado:captcha/callback', (event) => {
-        const { token } = event.detail
-        this.classList.remove("show")
-        resolve(token)
-      }, { once: true })
+      /**
+       * Resolves with the token Turnstile returns.
+       *
+       * @param event - The callback event.
+       */
+      const handleCallback = (event: DocumentEventMap['arbolado:captcha/callback']) => {
+        this.classList.remove('show')
+        resolve(event.detail.token)
+      }
+      document.addEventListener('arbolado:captcha/callback', handleCallback, { once: true })
       try {
         window.turnstile.execute(this)
       } catch (error) {
-        this.classList.remove("show")
+        // No token will come for this request: stop waiting for it
+        document.removeEventListener('arbolado:captcha/callback', handleCallback)
+        this.classList.remove('show')
         reject(error)
       }
     })
   }
 
+  /**
+   * Renders the Turnstile widget.
+   */
   render() {
     window.turnstile.render(this, {
       sitekey: this.sitekey,
@@ -49,6 +64,11 @@ export default class Captcha extends HTMLElement {
     this.rendered = true
   }
 
+  /**
+   * Called by Turnstile when the challenge is solved: emits the token and resets the widget.
+   *
+   * @param token - The captcha token.
+   */
   callback(token: string) {
     window.Arbolado.emitEvent(document, 'arbolado:captcha/callback', { token })
     window.turnstile.reset()
