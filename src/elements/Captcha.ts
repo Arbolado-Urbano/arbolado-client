@@ -14,12 +14,12 @@ export default class Captcha extends HTMLElement {
   }
 
   /**
-   * Turnstile site key, from the `data-sitekey` attribute.
+   * Turnstile site key, from the `VITE_CAPTCHA_KEY` env var.
    *
    * @return The site key, or an empty string if not set.
    */
   private get sitekey() {
-    return this.getAttribute('data-sitekey') || ''
+    return import.meta.env.VITE_CAPTCHA_KEY || ''
   }
 
   /**

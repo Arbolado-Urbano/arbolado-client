@@ -1,8 +1,6 @@
 import TreeDrawerTemplate from './TreeDrawer.html?raw'
 import RecordAccordionTemplate from './RecordAccordion.html?raw'
 
-import { Collapse } from 'bootstrap'
-
 import { Tree, TreeRecord } from '../../types/Tree'
 
 type TreeData = {
@@ -188,14 +186,17 @@ export default class TreeModal extends HTMLElement {
         collapseElement.classList.add('show')
         this.setRecordExpanded(toggle, true)
       }
-      const collapse = new Collapse(collapseElement, { toggle: false })
-      toggle.addEventListener('click', () => collapse.toggle())
-      collapseElement.addEventListener('show.bs.collapse', () => this.setRecordExpanded(toggle, true))
-      collapseElement.addEventListener('hide.bs.collapse', () => this.setRecordExpanded(toggle, false))
+      toggle.addEventListener('click', () => this.setRecordExpanded(toggle, collapseElement.classList.toggle('show')))
       recordsElement.appendChild(recordElement)
     })
   }
 
+  /**
+   * Updates a record's toggle button to match whether the record is expanded.
+   *
+   * @param toggle - The record's toggle button.
+   * @param expanded - Whether the record is expanded.
+   */
   private setRecordExpanded(toggle: HTMLButtonElement, expanded: boolean) {
     toggle.classList.toggle('collapsed', !expanded)
     toggle.setAttribute('aria-expanded', expanded.toString())

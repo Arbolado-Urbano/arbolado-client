@@ -29,8 +29,9 @@ export default defineConfig({
     },
     restoreMocks: true,
     unstubGlobals: true,
+    unstubEnvs: true,
   },
-  // Silence Bootstrap's Sass deprecation warnings
+  // Silence Bootstrap's Sass deprecation warnings (src/styles/bootstrap.scss)
   css: {
     preprocessorOptions: {
       scss: {

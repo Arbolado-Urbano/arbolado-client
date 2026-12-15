@@ -34,6 +34,15 @@ describe('Alert', () => {
     expect(alert.querySelectorAll('[js-alert-close]')).toHaveLength(1)
   })
 
+  it('shows as a popover, on top of modals', () => {
+    const alert = connect(new Alert('success', 'Árbol guardado'))
+    const showPopover = vi.spyOn(alert, 'showPopover')
+    expect(alert.getAttribute('popover')).toBe('manual')
+    alert.show()
+    expect(showPopover).toHaveBeenCalledOnce()
+    expect(alert.classList).toContain('show')
+  })
+
   it('applies type and content set before connecting', () => {
     const alert = new Alert()
     alert.setType('info')

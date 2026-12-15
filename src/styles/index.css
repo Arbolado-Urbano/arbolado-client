@@ -1,0 +1,25 @@
+/* Fontawesome */
+@import '@fortawesome/fontawesome-free/css/fontawesome.css';
+@import '@fortawesome/fontawesome-free/css/solid.css';
+@import '@fortawesome/fontawesome-free/css/brands.css';
+
+/* Mapbox */
+@import 'mapbox-gl/dist/mapbox-gl.css';
+
+/* Variables */
+@import './variables.css';
+
+/* Main styles */
+@import './main.css';
+
+/* Custom elements */
+@import './elements/add-tree-form.css';
+@import './elements/alert.css';
+@import './elements/captcha.css';
+@import './elements/geo-input.css';
+@import './elements/img-crop.css';
+@import './elements/loader.css';
+@import './elements/map.css';
+@import './elements/modal.css';
+@import './elements/species-select.css';
+@import './elements/tree-drawer.css';

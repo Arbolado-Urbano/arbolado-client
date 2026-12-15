@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import Loader from './Loader'
 import { setupArbolado } from '../../test/helpers'
@@ -45,5 +45,34 @@ describe('Loader', () => {
     expect(loader.classList).toContain('active')
     window.Arbolado.setLoading(false)
     expect(loader.classList).not.toContain('active')
+  })
+
+  it('shows as a popover, blocking open modals until it hides', () => {
+    const loader = render()
+    const showPopover = vi.spyOn(loader, 'showPopover')
+    const hidePopover = vi.spyOn(loader, 'hidePopover')
+    document.body.insertAdjacentHTML('beforeend', '<dialog open js-open></dialog><dialog js-closed></dialog>')
+    const openDialog = document.querySelector('[js-open]') as HTMLDialogElement
+    const closedDialog = document.querySelector('[js-closed]') as HTMLDialogElement
+    expect(loader.getAttribute('popover')).toBe('manual')
+    window.Arbolado.setLoading(true)
+    expect(showPopover).toHaveBeenCalledOnce()
+    expect(openDialog.inert).toBe(true)
+    expect(closedDialog.inert).toBeFalsy()
+    window.Arbolado.setLoading(false)
+    expect(hidePopover).toHaveBeenCalledOnce()
+    expect(openDialog.inert).toBeFalsy()
+  })
+
+  it('keeps Escape from closing modals while shown', () => {
+    render()
+    const onEsc = vi.fn()
+    window.Arbolado.callOnEscPush(onEsc)
+    window.Arbolado.setLoading(true)
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
+    expect(onEsc).not.toHaveBeenCalled()
+    window.Arbolado.setLoading(false)
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
+    expect(onEsc).toHaveBeenCalledOnce()
   })
 })

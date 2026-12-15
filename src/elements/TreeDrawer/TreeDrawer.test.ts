@@ -240,6 +240,26 @@ describe('TreeDrawer', () => {
       expect(second.querySelector('[js-record-toggle]')!.getAttribute('aria-controls')).toBe('tree-record-2')
     })
 
+    it('expands and collapses a record with its toggle', async () => {
+      const tree = makeTree()
+      mockTrees({ 1: { ...tree, records: [tree.records[0], { ...tree.records[0], id: 2 }] } })
+      const drawer = render()
+      await drawer.displayTree('1')
+      const second = drawer.querySelectorAll('[js-sources] .accordion-item')[1]
+      const toggle = second.querySelector<HTMLButtonElement>('[js-record-toggle]')!
+      const collapse = second.querySelector('[js-record-collapse]')!
+
+      toggle.click()
+      expect(collapse.classList).toContain('show')
+      expect(toggle.getAttribute('aria-expanded')).toBe('true')
+      expect(toggle.classList).not.toContain('collapsed')
+
+      toggle.click()
+      expect(collapse.classList).not.toContain('show')
+      expect(toggle.getAttribute('aria-expanded')).toBe('false')
+      expect(toggle.classList).toContain('collapsed')
+    })
+
     it('replaces the records when another tree is displayed', async () => {
       mockTrees({ 1: makeTree(), 2: makeTree({ id: 2 }) })
       const drawer = render()

@@ -15,3 +15,8 @@
   max-height: 400px;
   overflow: auto;
 }
+/* Below its button (Bootstrap positioned it with Popper) */
+.species-select__dropdown {
+  left: 0;
+  top: 100%;
+}

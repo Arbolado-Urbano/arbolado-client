@@ -1,5 +1,5 @@
 .tree-drawer {
-  background-color: $white;
+  background-color: #fff;
   display: block;
   height: 100%;
   inset: 0;
@@ -20,24 +20,24 @@
 }
 
 .tree-drawer__link {
-  font-size: rem(20px);
-  min-width: rem(45px);
+  font-size: 1.25rem;
+  min-width: 2.8125rem;
 }
 
 .tree-drawer__tree-code {
   align-items: center;
   background-color: #f1f8f5;
-  border-left: rem(4px) solid $primary;
-  border-radius: rem(4px);
+  border-left: .25rem solid var(--color-primary);
+  border-radius: .25rem;
   display: flex;
   justify-content: space-between;
-  min-height: rem(60px);
-  padding: rem(12px) rem(16px);
+  min-height: 3.75rem;
+  padding: .75rem 1rem;
 }
 
 .tree-drawer__tree-code code {
   color: #245b49;
-  font-size: rem(14px);
+  font-size: .875rem;
   font-weight: 700;
   letter-spacing: .04em;
   overflow-wrap: anywhere;
@@ -45,19 +45,19 @@
 
 .tree-drawer__tree-code-link {
   align-items: center;
-  border: 1px solid rgba($primary, .35);
-  border-radius: rem(4px);
-  color: darken($primary, 18%);
+  border: 1px solid rgb(from var(--color-primary) r g b / .35);
+  border-radius: .25rem;
+  color: hsl(from var(--color-primary) h s calc(l - 18));
   display: inline-flex;
-  flex: 0 0 rem(40px);
-  height: rem(40px);
+  flex: 0 0 2.5rem;
+  height: 2.5rem;
   justify-content: center;
-  margin-left: rem(12px);
+  margin-left: .75rem;
   text-decoration: none;
 }
 
 .tree-drawer__tree-code-link:hover,
 .tree-drawer__tree-code-link:focus-visible {
-  background-color: $primary;
-  color: $white;
+  background-color: var(--color-primary);
+  color: #fff;
 }

@@ -1,0 +1,40 @@
+/* The element itself takes no space: its dialog covers the viewport */
+arbolado-modal {
+  display: contents;
+}
+
+/* Bootstrap's .modal styles, applied to the <dialog> opened by the Modal element. The dialog is the backdrop */
+dialog.modal {
+  backdrop-filter: blur(4px);
+  background-color: var(--color-backdrop);
+  border: 0;
+  color: inherit;
+  margin: 0;
+  max-height: none;
+  max-width: none;
+  padding: 0;
+
+  &[open] {
+    display: block;
+  }
+}
+
+/* Side panel (Bootstrap's .offcanvas) inside a modal, visible while the modal is open or closing */
+dialog.modal.show .offcanvas,
+dialog.modal.hiding .offcanvas {
+  visibility: visible;
+}
+
+dialog.modal.show .offcanvas {
+  transform: none;
+}
+
+/* Keep the page from scrolling under modals */
+body.disable-scroll {
+  overflow: hidden;
+}
+
+/* The dialog is its own backdrop */
+dialog.modal::backdrop {
+  background: none;
+}

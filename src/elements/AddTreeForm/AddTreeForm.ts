@@ -113,7 +113,7 @@ export default class AddTreeForm extends HTMLElement {
     this.initialized = true
     this.innerHTML = AddTreeFormTemplate
 
-    this.captchaWidget = document.querySelector('[js-captcha-widget]') as Captcha
+    this.captchaWidget = this.querySelector('[js-captcha-widget]') as Captcha
     this.submitBtn = this.querySelector('[js-submit-btn]') as HTMLButtonElement
     this.nextBtn = this.querySelector('[js-next-btn]') as HTMLButtonElement
     this.prevBtn = this.querySelector('[js-prev-btn]') as HTMLButtonElement
@@ -198,9 +198,11 @@ export default class AddTreeForm extends HTMLElement {
 
     this.submitBtn.addEventListener('click', () => this.submit())
 
-    this.modal.addEventListener('show.bs.modal', async () => { if (this.step.index === 0) await this.goToFirstStep() })
-
-    this.modal.addEventListener('shown.bs.modal', this.geoInput.resize)
+    this.modal.addEventListener('arbolado:modal/open', async () => {
+      // The map only gets its size once the modal is displayed
+      this.geoInput.resize()
+      if (this.step.index === 0) await this.goToFirstStep()
+    })
 
     this.addEventListener('arbolado:form/step', (event) => {
       const stepLabel = event.detail.current.label

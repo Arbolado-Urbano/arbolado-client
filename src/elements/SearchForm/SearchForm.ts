@@ -1,9 +1,8 @@
-import { Offcanvas } from 'bootstrap'
-
 import SearchFormTemplate from './SearchForm.html?raw'
 
 import { EMPTY_PLANTER_URL } from '../../constants/emptyPlanter'
 
+import Modal from '../Modal'
 import SpeciesSelect from '../SpeciesSelect/SpeciesSelect'
 
 /** Tree search filters (species and edible/medicinal), kept in sync with the URL. */
@@ -14,8 +13,8 @@ export default class SearchForm extends HTMLElement {
   private flavors!: HTMLInputElement
   /** Species dropdown. */
   private species!: SpeciesSelect
-  /** Sidebar holding the filters on small screens. */
-  private filtersSidebar!: bootstrap.Offcanvas
+  /** Sidebar holding the filters. */
+  private filtersSidebar!: Modal
   /** Whether the element has been set up: connectedCallback runs again every time it's moved. */
   private initialized = false
 
@@ -38,7 +37,7 @@ export default class SearchForm extends HTMLElement {
     this.form = this.querySelector('[js-form]') as HTMLFormElement
     this.flavors = this.querySelector('[js-input=flavors]') as HTMLInputElement
     this.species = this.querySelector('[js-input=species]') as SpeciesSelect
-    this.filtersSidebar = new Offcanvas(document.querySelector('[js-filters-menu]') as HTMLElement)
+    this.filtersSidebar = document.querySelector('[js-filters-menu]') as Modal
     // Submit handler
     this.form.addEventListener('submit', (event) => {
       event.preventDefault()

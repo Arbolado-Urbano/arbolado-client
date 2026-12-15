@@ -23,7 +23,7 @@
 }
 
 .mapboxgl-ctrl button.active {
-  background-color: $primary;
+  background-color: var(--color-primary);
   color: #fff;
 }
 

@@ -1,4 +1,7 @@
 .alert {
+  /* Undo the popover defaults (centered in the viewport) */
+  inset: auto;
+  margin: 0;
   bottom: 20px;
   position: fixed;
   right: 20px;

@@ -1,5 +1,3 @@
-import { Modal } from 'bootstrap'
-
 import { ArboladoEventMap } from './types/Events'
 
 import Arbolado from './Arbolado'
@@ -16,6 +14,7 @@ import Captcha from './elements/Captcha'
 import Alert from './elements/Alert/Alert'
 import TabGroup from './elements/TabGroup'
 import GeoBtn from './elements/GeoBtn/GeoBtn'
+import Modal from './elements/Modal'
 
 declare global {
   interface Window {
@@ -29,7 +28,8 @@ declare global {
 
 window.Arbolado = new Arbolado()
 
-// Define custom elements
+// Define custom elements. Modal goes first: other elements render modals in their templates
+customElements.define('arbolado-modal', Modal)
 customElements.define('arbolado-loader', Loader)
 customElements.define('arbolado-form', SearchForm)
 customElements.define('arbolado-species-select', SpeciesSelect)
@@ -59,21 +59,18 @@ window.Arbolado.ready(() => {
     customElements.define('arbolado-geo-btn', GeoBtn)
   })
 
-  // Check if the privacy policy modal should be displayed
-  if ((new URLSearchParams(window.location.search)).has("privacidad")) {
-    const privacyModalElement = document.querySelector("#privacy-modal")
-    if (privacyModalElement) {
-      new Modal(privacyModalElement).show()
-    }
-  }
+  // Open the privacy policy or the instructions if the URL asks for them
+  const queryParams = new URLSearchParams(window.location.search)
+  if (queryParams.has('privacidad')) (document.querySelector('[js-modal=privacy]') as Modal | null)?.show()
+  if (queryParams.has('ayuda')) (document.querySelector('[js-modal=instructions]') as Modal | null)?.show()
 
-  // Check if the instructions modal should be displayed
-  if ((new URLSearchParams(window.location.search)).has("ayuda")) {
-    const instructionsModalElement = document.querySelector("#instructions-modal")
-    if (instructionsModalElement) {
-      new Modal(instructionsModalElement).show()
-    }
-  }
+  // Show or hide the main menu on small screens
+  const mainMenuToggle = document.querySelector('[js-main-menu-toggle]') as HTMLButtonElement
+  const mainMenu = document.getElementById(mainMenuToggle.getAttribute('aria-controls') ?? '') as HTMLElement
+  mainMenuToggle.addEventListener('click', () => {
+    const expanded = mainMenu.classList.toggle('show')
+    mainMenuToggle.setAttribute('aria-expanded', expanded.toString())
+  })
 
   // Show donations button if we're not inside the iOS app
   if (!window.ios) {

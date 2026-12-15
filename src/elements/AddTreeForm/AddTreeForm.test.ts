@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import AddTreeForm from './AddTreeForm'
+import Modal from '../Modal'
 import SpeciesSelect from '../SpeciesSelect/SpeciesSelect'
 import TabGroup from '../TabGroup'
 import { jsonResponse, mockFetch, setupArbolado, SPECIES } from '../../test/helpers'
@@ -17,6 +18,7 @@ class FakeGeoInput extends HTMLElement {
   resize = vi.fn()
 }
 
+customElements.define('arbolado-modal', Modal)
 customElements.define('arbolado-geo-input', FakeGeoInput)
 customElements.define('arbolado-tab-group', TabGroup)
 customElements.define('arbolado-species-select', SpeciesSelect)
@@ -50,16 +52,17 @@ type Rendered = {
 }
 
 /**
- * Adds the captcha and the form to the page and opens it like the modal does.
+ * Adds the form to the page, fakes its captcha and opens its modal.
  *
  * @return The form and its fakes.
  */
 const render = async (): Promise<Rendered> => {
-  document.body.insertAdjacentHTML('beforeend', '<div js-captcha-widget></div><arbolado-add-tree-form></arbolado-add-tree-form>')
-  const captcha = vi.fn(async () => 'captcha-token')
-  Object.assign(document.querySelector('[js-captcha-widget]')!, { execute: captcha })
+  document.body.insertAdjacentHTML('beforeend', '<arbolado-add-tree-form></arbolado-add-tree-form>')
   const form = document.querySelector('arbolado-add-tree-form') as AddTreeForm
-  form.querySelector('[js-modal]')!.dispatchEvent(new Event('show.bs.modal'))
+  // The captcha element isn't defined here: give it a fake execute
+  const captcha = vi.fn(async () => 'captcha-token')
+  Object.assign(form.querySelector('[js-captcha-widget]')!, { execute: captcha })
+  form.querySelector<Modal>('[js-modal]')!.show()
   await settle()
   return { form, geoInput: form.querySelector('arbolado-geo-input') as FakeGeoInput, captcha }
 }
@@ -213,6 +216,26 @@ describe('AddTreeForm', () => {
     localStorage.clear()
     await setupArbolado()
     vi.spyOn(window.Arbolado.dataSource, 'syncNewTrees').mockResolvedValue()
+  })
+
+  describe('modal', () => {
+    it('resizes the map when opened, and keeps the step when reopened', async () => {
+      const { form, geoInput } = await render()
+      expect(geoInput.resize).toHaveBeenCalledOnce()
+      await fillContributor(form)
+      const modal = $<Modal>(form, '[js-modal]')
+      modal.hide()
+      modal.show()
+      await settle()
+      expect(geoInput.resize).toHaveBeenCalledTimes(2)
+      expect(currentStep(form)).toBe('location')
+    })
+
+    it('closes with the cancel button', async () => {
+      const { form } = await render()
+      $<HTMLButtonElement>(form, '[js-cancel-btn]').click()
+      expect($<Modal>(form, '[js-modal]').open).toBe(false)
+    })
   })
 
   describe('ID step', () => {

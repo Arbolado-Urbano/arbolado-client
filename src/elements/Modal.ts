@@ -1,11 +1,22 @@
-/** Modal dialog that can be opened by `[js-modal-open]` buttons and closed with Escape or the back button. */
+/**
+ * Modal window: a `<dialog js-dialog>` child covering the viewport, whose `[js-modal-content]` holds the actual content.
+ * Opened by `[js-modal-open="<name>"]` buttons anywhere in the page and closed by its `[js-modal-close]` buttons,
+ * by clicking outside the content or with Escape.
+ *
+ * The dialog is modal: it goes to the top layer and the rest of the page is inert. Whatever has to show on top of it
+ * goes in the top layer too, after it (the loader and alerts are popovers), or inside it (the captcha).
+ */
 export default class Modal extends HTMLElement {
-  /** Name of the modal, from the `js-modal` attribute. */
+  /** Name of the modal, from the `js-modal` attribute. Matches its open buttons. */
   private label!: string
   /** The dialog element. */
   private dialog!: HTMLDialogElement
-  /** Whether the last click was outside the modal's content. */
-  private outsideClick: boolean = true
+  /** Element holding the content: clicks outside of it close the modal. */
+  private contentElement!: HTMLElement
+  /** Whether the modal is open (or opening). The dialog stays open until the hide transition ends. */
+  private isOpen = false
+  /** Whether the last pointer press started outside the content, so that drags out of it don't close the modal. */
+  private pressedOutside = true
   /** Whether the element has been set up: connectedCallback runs again every time it's moved. */
   private initialized = false
 
@@ -16,66 +27,156 @@ export default class Modal extends HTMLElement {
     super()
     this.hide = this.hide.bind(this)
     this.show = this.show.bind(this)
-    this.hideOnNav = this.hideOnNav.bind(this)
-    this.showOnNav = this.showOnNav.bind(this)
-    this.outsideClickHandler = this.outsideClickHandler.bind(this)
-    this.insideClickHandler = this.insideClickHandler.bind(this)
+    this.handleOpenClick = this.handleOpenClick.bind(this)
+    this.handlePointerDown = this.handlePointerDown.bind(this)
+    this.handleClick = this.handleClick.bind(this)
+    this.handleCancel = this.handleCancel.bind(this)
+    this.handleClose = this.handleClose.bind(this)
   }
 
   /**
-   * Finds the dialog and wires up its buttons the first time the element is connected.
+   * Listens to the open buttons and, the first time the element is connected, finds the dialog and wires up its buttons.
    */
   connectedCallback() {
+    // Delegated, so open buttons rendered later (e.g. by other elements) work too. Removed on disconnect
+    document.addEventListener('click', this.handleOpenClick)
     if (this.initialized) return
     this.initialized = true
     this.dialog = this.querySelector('[js-dialog]') as HTMLDialogElement
-    this.label = this.getAttribute('js-modal') || ''
-    document.querySelectorAll(`[js-modal-open="${this.label}"]`).forEach((openBtn) => {
-      (openBtn as HTMLElement).addEventListener('click', this.show)
-    })
-
-    const contentElement = this.querySelector('[js-modal-content]') as HTMLElement
-    contentElement.addEventListener('click', this.insideClickHandler)
-
-    this.querySelectorAll('[js-modal-close]').forEach((closeBtn) => {
-      (closeBtn as HTMLElement).addEventListener('click', this.hide)
-    })
-
-    // Prevent the default "cancel" dialog event to take place
-    this.dialog.addEventListener('cancel', (event: Event) => event.preventDefault())
-    this.addEventListener('click', this.outsideClickHandler)
+    this.contentElement = this.querySelector('[js-modal-content]') as HTMLElement
+    this.label = this.getAttribute('js-modal') ?? ''
+    this.querySelectorAll('[js-modal-close]').forEach((closeBtn) => closeBtn.addEventListener('click', () => this.hide()))
+    this.dialog.addEventListener('pointerdown', this.handlePointerDown)
+    this.dialog.addEventListener('click', this.handleClick)
+    this.dialog.addEventListener('cancel', this.handleCancel)
+    this.dialog.addEventListener('close', this.handleClose)
   }
 
-  show(_?: MouseEvent, pushState = true) {
+  /**
+   * Stops listening to the open buttons and closes the modal when the element leaves the page.
+   */
+  disconnectedCallback() {
+    document.removeEventListener('click', this.handleOpenClick)
+    this.hide()
+  }
+
+  /**
+   * Whether the modal is open.
+   *
+   * @return True from the moment it starts opening until it starts closing.
+   */
+  get open() {
+    return this.isOpen
+  }
+
+  /**
+   * Opens the modal and emits `arbolado:modal/open` once the dialog is displayed (and has a size).
+   */
+  show() {
+    if (this.isOpen) return
+    this.isOpen = true
+    this.dialog.classList.remove('hiding')
+    this.dialog.showModal()
+    // Force a reflow so the transition runs from the hidden state
+    void this.dialog.offsetHeight
+    this.dialog.classList.add('show')
+    // Focus the dialog itself rather than its first control (what showModal() does)
+    this.dialog.focus()
     window.Arbolado.hideBodyScroll()
     window.Arbolado.callOnEscPush(this.hide)
-    this.dialog.showModal()
-    this.classList.add('open')
-    if (pushState) window.history.pushState({ modal: this.label }, 'modal-open')
-    window.removeEventListener('popstate', this.showOnNav)
-    window.addEventListener('popstate', this.hideOnNav)
+    window.Arbolado.emitEvent(this, 'arbolado:modal/open')
   }
 
-  hide(_?: MouseEvent, pushState = true) {
-    this.addEventListener('transitionend', () => this.dialog.close(), { once: true })
-    this.classList.remove('open')
+  /**
+   * Closes the modal, emitting `arbolado:modal/close`. The dialog itself closes when the hide transition ends.
+   */
+  hide() {
+    if (!this.isOpen) return
+    this.isOpen = false
     window.Arbolado.showBodyScroll()
     window.Arbolado.callOnEscRemove(this.hide)
-    if (pushState) window.history.pushState({ modal: false }, 'modal-close')
-    window.removeEventListener('popstate', this.hideOnNav)
-    window.addEventListener('popstate', this.showOnNav)
+    this.dialog.classList.add('hiding')
+    this.dialog.classList.remove('show')
+    // Already closed if the browser closed it on its own (see handleClose)
+    if (this.dialog.open && this.hasTransition()) {
+      const handleTransitionEnd = (event: TransitionEvent) => {
+        // Ignore transitions bubbling up from the content
+        if (event.target !== this.dialog) return
+        this.dialog.removeEventListener('transitionend', handleTransitionEnd)
+        this.finishHiding()
+      }
+      this.dialog.addEventListener('transitionend', handleTransitionEnd)
+    } else {
+      this.finishHiding()
+    }
+    window.Arbolado.emitEvent(this, 'arbolado:modal/close')
   }
 
-  private insideClickHandler() {
-    this.outsideClick = false
+  /**
+   * Closes the dialog once hidden, unless the modal was opened again in the meantime.
+   */
+  private finishHiding() {
+    if (this.isOpen) return
+    this.dialog.classList.remove('hiding')
+    if (this.dialog.open) this.dialog.close()
   }
 
-  private outsideClickHandler() {
-    if (this.outsideClick) this.hide()
-    else this.outsideClick = true
+  /**
+   * Whether the dialog animates when shown or hidden.
+   *
+   * @return True if it has a transition with a duration.
+   */
+  private hasTransition() {
+    const durations = getComputedStyle(this.dialog).transitionDuration.split(',')
+    return durations.some((duration) => parseFloat(duration) > 0)
   }
 
-  private hideOnNav(event: PopStateEvent) { if (!(event.state?.modal === this.label.toString())) this.hide(undefined, false) }
+  /**
+   * Opens the modal when one of its open buttons is clicked.
+   *
+   * @param event - Click anywhere in the document.
+   */
+  private handleOpenClick(event: MouseEvent) {
+    const target = event.target as Element | null
+    if (target?.closest?.(`[js-modal-open="${this.label}"]`)) this.show()
+  }
 
-  private showOnNav(event: PopStateEvent) { if (event.state?.modal === this.label.toString()) this.show(undefined, false) }
+  /**
+   * Records whether a press started outside the content.
+   *
+   * @param event - Pointer press inside the dialog.
+   */
+  private handlePointerDown(event: PointerEvent) {
+    this.pressedOutside = !this.contentElement.contains(event.target as Node)
+  }
+
+  /**
+   * Closes the modal on clicks outside the content (on the backdrop).
+   *
+   * @param event - Click inside the dialog.
+   */
+  private handleClick(event: MouseEvent) {
+    const outside = !this.contentElement.contains(event.target as Node)
+    if (outside && this.pressedOutside) this.hide()
+    this.pressedOutside = true
+  }
+
+  /**
+   * Closes the modal with its transition when the browser asks to (e.g. Android's back gesture), instead of letting
+   * the dialog close at once. Escape doesn't get here: Arbolado's Escape handler takes it first.
+   *
+   * @param event - The dialog's cancel event.
+   */
+  private handleCancel(event: Event) {
+    event.preventDefault()
+    this.hide()
+  }
+
+  /**
+   * Keeps the modal in sync if the dialog closes without it, as browsers do when a page cancels close requests
+   * too often.
+   */
+  private handleClose() {
+    this.hide()
+  }
 }

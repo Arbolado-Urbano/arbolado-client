@@ -16,6 +16,10 @@ export default class SpeciesSelect extends HTMLElement {
   private filtered: Species[] = []
   /** Button that opens the dropdown and shows the selection. */
   private btnElement!: HTMLButtonElement
+  /** The dropdown, with the search input and the list. */
+  private dropdownElement!: HTMLElement
+  /** Whether the dropdown is open. */
+  private isOpen = false
   /** Search text input. */
   private inputElement!: HTMLInputElement
   /** List of species options. */
@@ -44,6 +48,9 @@ export default class SpeciesSelect extends HTMLElement {
     this.selectSpeciesFromURL = this.selectSpeciesFromURL.bind(this)
     this.handleEmptyPlanterToggle = this.handleEmptyPlanterToggle.bind(this)
     this.resetFilter = this.resetFilter.bind(this)
+    this.openDropdown = this.openDropdown.bind(this)
+    this.closeDropdown = this.closeDropdown.bind(this)
+    this.handleDocumentClick = this.handleDocumentClick.bind(this)
   }
 
   /**
@@ -57,20 +64,21 @@ export default class SpeciesSelect extends HTMLElement {
     this.inputElement = this.querySelector('[js-species-select-input]') as HTMLInputElement
     this.listElement = this.querySelector('[js-species-select-list]') as HTMLElement
     this.btnElement = this.querySelector('[js-species-select-btn]') as HTMLButtonElement
+    this.dropdownElement = this.querySelector('[js-species-dropdown]') as HTMLElement
     this.emptyPlanterElement = this.querySelector('[js-input="empty-planter"]') as HTMLInputElement
 
     // Set IDs
     const emptyPlanterId = `${this.emptyPlanterElement.id}-${this.id}`
     this.querySelector(`[for=${this.emptyPlanterElement.id}]`)?.setAttribute('for', emptyPlanterId)
     this.emptyPlanterElement.id = emptyPlanterId
-    this.querySelector('[js-species-dropdown]')!.id += `-${this.id}`
+    this.dropdownElement.id += `-${this.id}`
 
     // Setup the "no species selected" option
     const noSelectionLabel = this.getAttribute('data-no-selection-label') ?? 'Todas'
     this.noSelectionElement = { id: NaN, nombre_cientifico: noSelectionLabel, nombre_comun: '', url: '' }
 
-    // When the dropdown opens focus on the input field
-    this.btnElement.addEventListener('shown.bs.dropdown', () => this.inputElement.focus())
+    // Open and close the dropdown
+    this.btnElement.addEventListener('click', () => this.isOpen ? this.closeDropdown() : this.openDropdown())
     // Filter the list when the user types in the text input
     this.inputElement.addEventListener('input', this.handleInput)
     // Arrow key navigation & enter for selecting a species
@@ -83,6 +91,13 @@ export default class SpeciesSelect extends HTMLElement {
     } else {
       document.addEventListener('arbolado:species/loaded', this.resetFilter)
     }
+  }
+
+  /**
+   * Closes the dropdown if the element is removed while it's open.
+   */
+  disconnectedCallback() {
+    this.closeDropdown(false)
   }
 
   formResetCallback() {
@@ -140,6 +155,46 @@ export default class SpeciesSelect extends HTMLElement {
     this.setValue(!species || species === this.noSelectionElement ? undefined : species)
   }
 
+  /**
+   * Opens the dropdown and focuses its search input.
+   */
+  private openDropdown() {
+    if (this.isOpen) return
+    this.isOpen = true
+    this.btnElement.classList.add('show')
+    this.btnElement.setAttribute('aria-expanded', 'true')
+    this.dropdownElement.classList.add('show')
+    this.inputElement.focus()
+    window.Arbolado.callOnEscPush(this.closeDropdown)
+    document.addEventListener('click', this.handleDocumentClick)
+  }
+
+  /**
+   * Closes the dropdown.
+   *
+   * @param focusBtn - Whether to move the focus back to the button, which keyboard users need since the focused input is hidden.
+   */
+  private closeDropdown(focusBtn = true) {
+    if (!this.isOpen) return
+    this.isOpen = false
+    this.btnElement.classList.remove('show')
+    this.btnElement.setAttribute('aria-expanded', 'false')
+    this.dropdownElement.classList.remove('show')
+    window.Arbolado.callOnEscRemove(this.closeDropdown)
+    document.removeEventListener('click', this.handleDocumentClick)
+    if (focusBtn) this.btnElement.focus()
+  }
+
+  /**
+   * Closes the dropdown on clicks outside of it and its button.
+   *
+   * @param event - Click anywhere in the document.
+   */
+  private handleDocumentClick(event: MouseEvent) {
+    const target = event.target as Node
+    if (!this.btnElement.contains(target) && !this.dropdownElement.contains(target)) this.closeDropdown(false)
+  }
+
   private updateActiveDescendant() {
     let index = this.getFocusedSpecies()
     const query = index !== false ? `[js-species-select-item-btn][data-index="${index}"]` : '[js-species-select-item-btn]'
@@ -166,11 +221,11 @@ export default class SpeciesSelect extends HTMLElement {
 
   private handleKeyDown(event: KeyboardEvent) {
     if ((event.key === 'Enter') || (event.key === 'NumpadEnter')) {
-      if (this.btnElement.classList.contains('show')) {
+      if (this.isOpen) {
         event.preventDefault()
         const focusedIndex = this.getFocusedSpecies()
         this.chooseSpecies(this.filtered[focusedIndex === false ? 0 : focusedIndex])
-        this.btnElement.click()
+        this.closeDropdown()
       }
     } else if ((event.key === 'ArrowUp') || (event.key === 'ArrowDown')) {
       event.preventDefault()
@@ -227,7 +282,10 @@ export default class SpeciesSelect extends HTMLElement {
     if (species.url === EMPTY_PLANTER_URL) {
       item.hidden = true
     } else {
-      btn.addEventListener('click', () => this.chooseSpecies(species))
+      btn.addEventListener('click', () => {
+        this.chooseSpecies(species)
+        this.closeDropdown()
+      })
     }
     this.listElement.append(templateClone)
   }

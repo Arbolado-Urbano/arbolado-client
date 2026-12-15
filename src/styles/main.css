@@ -57,17 +57,17 @@ body {
 }
 
 .address-search__list {
-  background-color: $white;
+  background-color: #fff;
   max-width: 100%;
   width: 280px;
 }
 
 .address-search__item {
-  border-bottom: 1px solid $color-turquoise;
+  border-bottom: 1px solid var(--color-primary);
 }
 
 .address-search__item__btn {
-  color: $black;
+  color: #000;
 }
 
 .scroll-top-btn {
@@ -78,14 +78,14 @@ body {
 }
 
 nav.sticky-top {
-  border-bottom: 1px solid $gray-200;
+  border-bottom: 1px solid #e9ecef;
 }
 
 .main-title a.navbar-brand {
-  color: $color-turquoise;
+  color: var(--color-primary);
 
   &:hover {
-    color: darken($color-turquoise, 10%);
+    color: hsl(from var(--color-primary) h s calc(l - 10));
   }
 
   img {
@@ -105,14 +105,14 @@ nav.sticky-top {
   font-size: 14px;
 }
 
-// Force invalid styles to win over browser :valid pseudo-class
+/* Force invalid styles to win over browser :valid pseudo-class */
 .form-control.is-invalid {
-  border-color: $form-feedback-invalid-color !important;
-  background-image: escape-svg($form-feedback-icon-invalid) !important;
-  
+  border-color: #dc3545 !important;
+  background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' width='12' height='12' fill='none' stroke='%23dc3545'%3e%3ccircle cx='6' cy='6' r='4.5'/%3e%3cpath stroke-linejoin='round' d='M5.8 3.6h.4L6 6.5z'/%3e%3ccircle cx='6' cy='8.2' r='.6' fill='%23dc3545' stroke='none'/%3e%3c/svg%3e") !important;
+
   &:focus {
-    border-color: $form-feedback-invalid-color !important;
-    box-shadow: 0 0 0 $input-focus-width rgba($form-feedback-invalid-color, .25) !important;
+    border-color: #dc3545 !important;
+    box-shadow: 0 0 0 .25rem rgb(220 53 69 / .25) !important;
   }
 }
 

@@ -104,6 +104,67 @@ describe('SpeciesSelect', () => {
     })
   })
 
+  describe('dropdown', () => {
+    /**
+     * Whether the dropdown is open, checking the button and the menu agree.
+     *
+     * @param element - The species select.
+     * @return True if open.
+     */
+    const isOpen = (element: SpeciesSelect) => {
+      const button = element.querySelector('[js-species-select-btn]')!
+      const menu = element.querySelector('[js-species-dropdown]')!
+      const open = menu.classList.contains('show')
+      expect(button.getAttribute('aria-expanded')).toBe(open.toString())
+      return open
+    }
+
+    it('opens and closes with the button, focusing the search input', () => {
+      const { element, button, input } = render()
+      expect(isOpen(element)).toBe(false)
+      button.click()
+      expect(isOpen(element)).toBe(true)
+      expect(document.activeElement).toBe(input)
+      button.click()
+      expect(isOpen(element)).toBe(false)
+    })
+
+    it('stays open when clicking inside, closes when clicking outside', () => {
+      const { element, button, input, emptyPlanter } = render()
+      button.click()
+      input.click()
+      expect(isOpen(element)).toBe(true)
+      emptyPlanter.click()
+      expect(isOpen(element)).toBe(false)
+    })
+
+    it('closes when an option is clicked', () => {
+      const { element, button } = render()
+      button.click()
+      element.querySelector<HTMLButtonElement>('[js-species-select-item-btn]')!.click()
+      expect(isOpen(element)).toBe(false)
+      expect(document.activeElement).toBe(button)
+    })
+
+    it('closes with Escape, before anything opened earlier', () => {
+      const { element, button } = render()
+      const closeEarlier = vi.fn()
+      window.Arbolado.callOnEscPush(closeEarlier)
+      button.click()
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
+      expect(isOpen(element)).toBe(false)
+      expect(closeEarlier).not.toHaveBeenCalled()
+      expect(document.activeElement).toBe(button)
+    })
+
+    it('closes when removed from the page', () => {
+      const { element, button } = render()
+      button.click()
+      element.remove()
+      expect(isOpen(element)).toBe(false)
+    })
+  })
+
   describe('selection', () => {
     it('selects a species on click and emits arbolado:species/change', () => {
       const { element, button } = render()
@@ -128,10 +189,12 @@ describe('SpeciesSelect', () => {
 
     it('Enter picks the first filtered option when the dropdown is open', () => {
       const { element, input, button } = render()
+      button.click()
       type(input, 'limon')
-      button.classList.add('show')
       input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }))
       expect(element.value?.url).toBe('citrus-limon')
+      expect(button.getAttribute('aria-expanded')).toBe('false')
+      expect(document.activeElement).toBe(button)
     })
 
     it('Enter does nothing when the dropdown is closed', () => {

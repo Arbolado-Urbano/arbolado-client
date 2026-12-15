@@ -4,7 +4,9 @@ Frontend for Arbolado Urbano (collaborative map of urban trees). Talks to the se
 
 ## Stack
 
-Vanilla TypeScript + Vite, no framework. Bootstrap 5 (SCSS), Mapbox GL. Node 26.
+Vanilla TypeScript + Vite, no framework. Plain CSS, Mapbox GL. Node 26.
+
+Bootstrap is being removed. Its JS is no longer used, and its CSS still comes from `src/styles/bootstrap.scss`, the only Sass left: it and the `sass` package go away with Bootstrap.
 
 ## Commands
 
@@ -36,7 +38,8 @@ Vanilla TypeScript + Vite, no framework. Bootstrap 5 (SCSS), Mapbox GL. Node 26.
 - No semicolons, single quotes, 2-space indent.
 - JSDoc on every function, method, class, property and exported type/constant. Use `@param name - Description.` and `@return Description.` with no types (TS has them). Much existing code predates these rules: bring any code you touch up to these conventions.
 - Use `//` for all other comments, even multi-line ones. `/** */` is only for JSDoc.
-- Styles live in `src/styles/elements/<name>.scss`, not next to the components.
+- Styles live in `src/styles/elements/<name>.css`, imported from `src/styles/index.css`, not next to the components. Use the custom properties in `src/styles/variables.css`, not Bootstrap's.
+- Modals are `<arbolado-modal>` elements (`src/elements/Modal.ts`), opened by `[js-modal-open="<name>"]` buttons. They're modal dialogs (top layer, rest of the page inert): anything that must show over them is a `popover="manual"` shown after them (loader, alerts) or lives inside the dialog (captcha).
 
 ## Maintaining this file
 

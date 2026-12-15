@@ -11,7 +11,7 @@ customElements.define('arbolado-captcha', Captcha)
  * @return The captcha element.
  */
 const render = () => {
-  document.body.insertAdjacentHTML('beforeend', '<arbolado-captcha data-sitekey="site-key"></arbolado-captcha>')
+  document.body.insertAdjacentHTML('beforeend', '<arbolado-captcha></arbolado-captcha>')
   return document.querySelector('arbolado-captcha') as Captcha
 }
 
@@ -21,6 +21,7 @@ describe('Captcha', () => {
 
   beforeEach(async () => {
     await setupArbolado()
+    vi.stubEnv('VITE_CAPTCHA_KEY', 'site-key')
     turnstile = { render: vi.fn(), execute: vi.fn(), reset: vi.fn() }
     vi.stubGlobal('turnstile', turnstile)
   })

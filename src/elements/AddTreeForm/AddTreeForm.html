@@ -1,473 +1,477 @@
-<div id="add-tree-modal" class="modal fade" tabindex="-1" aria-hidden="true" aria-labelledby="add-tree-title" role="dialog" js-modal="tree">
-  <div class="modal-dialog modal-lg">
-    <div class="modal-content">
-      <div class="modal-header border-0">
-        <h4 id="add-tree-title">
-          Agregar árbol
-        </h4>
-        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar">
-        </button>
-      </div>
-      <div class="progress" role="progressbar" aria-label="Progreso del formulario" aria-valuenow="0" aria-valuemin="0" aria-valuemax="100" style="height: 2px" js-progress>
-        <div class="progress-bar" js-progress-bar style="width: 0;"></div>
-      </div>
-      <div class="modal-body">
-        <!-- Paso 1: Datos personales -->
-        <form novalidate js-step="id">
-          <h5>Datos personales</h5>
-          <arbolado-tab-group js-tabgroup="personal-data">
-            <ul class="nav nav-tabs">
-              <li class="nav-item">
-                <button type="button" class="nav-link active" aria-current="page" js-tab-btn="email">Email</button>
-              </li>
-              <li class="nav-item">
-                <button type="button" class="nav-link" js-tab-btn="code">Censistas</button>
-              </li>
-            </ul>
-            <div class="border border-top-0 p-3">
-              <div js-tab="email" class="d-flex flex-column">
-                <div class="mb-3">
-                  <label for="form-email" class="form-label">Email (requerido)</label>
-                  <input name="email" type="email" class="form-control" id="form-email" js-input="email" required>
-                  <div class="invalid-feedback">
-                    Por favor ingresá tu email.
-                  </div>
-                </div>
-                <div class="mb-3">
-                  <label for="form-name" class="form-label">Nombre o alias (requerido)</label>
-                  <input name="name" type="text" class="form-control" id="form-name" js-input="name" aria-describedby="form-name-help" required>
-                  <div class="invalid-feedback">
-                    Por favor ingresá tu nombre.
-                  </div>
-                  <div id="form-name-help" class="form-text">
-                    Nos interesa que tu ayuda sea visible, es por eso que te pedimos tu nombre (o podés ingresar un pseudónimo).
-                    El mismo figurará en la descripción del árbol ingresado.
-                  </div>
-                </div>
-                <div class="mb-3">
-                  <label for="form-website" class="form-label">Sitio web</label>
-                  <input name="website" type="url" class="form-control" id="form-website" aria-describedby="form-website-help" js-input="website">
-                  <div id="form-website-help" class="form-text">
-                    Opcional. Si tenés un sitio personal o de algún emprendimiento que quieras dar a conocer, podés publicarlo aquí y se publicará junto a tu nombre o alias.
-                    Podés usar tu perfil de instagram, facebook o twitter.
-                  </div>
-                </div>
-              </div>
-              <div js-tab="code" class="d-none flex-column">
-                <div class="text-danger d-none" role="alert" js-census-email-error>
-                  El email ingresado pertenece a una fuente censista. Para cargar árboles ingresá tu código.
-                </div>
-                <div class="mb-3">
-                  <label for="form-email" class="form-label">Código (requerido)</label>
-                  <input name="code" type="text" class="form-control" id="form-code" js-input="code" aria-describedby="form-code-help">
-                  <div class="invalid-feedback">
-                    Por favor ingresá un código válido.
-                  </div>
-                  <div id="form-code-help" class="form-text">
-                    Si sos un censista y tenés un código ingresalo acá. Si no tenés un código, ingresá tus datos en la pestaña "Email".
-                  </div>
-                </div>
-              </div>
-            </div>
-          </arbolado-tab-group>
-          <div class="d-flex justify-content-end">
-            <div class="form-check form-switch mt-3 mb-0 d-inline-block">
-              <input type="checkbox" class="form-check-input" id="input-remember" name="remember" js-input="remember" checked>
-              <label class="form-check-label" for="input-remember">
-                Recordar datos
-              </label>
-            </div>
-          </div>
-        </form>
-        <!-- Paso 2: Ubicación -->
-        <form novalidate class="d-none" js-step="location">
-          <h5>Ubicación</h5>
-          <div class="mb-3 d-none" js-input-wrapper="block">
-            <label for="form-block" class="form-label">Manzana (requerido)</label>
-            <input name="block" type="text" class="form-control" id="form-block" js-input="block" aria-describedby="form-block-help">
-            <div class="invalid-feedback">
-              Por favor ingresá la manzana.
-            </div>
-            <div id="form-block-help" class="form-text">
-              Ingresá el código de la manzana en la que está ubicado el árbol.
-            </div>
-          </div>
-          <div class="mb-3 d-none" js-input-wrapper="street">
-            <label for="form-street" class="form-label">Calle (requerido)</label>
-            <input name="street" type="text" class="form-control" id="form-street" js-input="street" aria-describedby="form-street-help">
-            <div class="invalid-feedback">
-              Por favor ingresá una calle.
-            </div>
-            <div id="form-street-help" class="form-text">
-              Ingresá la calle sobre la que está ubicado el árbol.
-            </div>
-          </div>
-          <div class="mb-3 d-none" js-input-wrapper="street-number">
-            <label for="form-street-number" class="form-label">Altura (requerido)</label>
-            <input name="street-number" type="text" class="form-control" id="form-street-number" js-input="street-number" aria-describedby="form-street-number-help">
-            <div class="invalid-feedback">
-              Por favor ingresá una altura.
-            </div>
-            <div id="form-street-number-help" class="form-text">
-              Ingresá la altura de la calle sobre la que está ubicado el árbol.
-            </div>
-          </div>
-          <div class="mb-3">
-            <label for="form-coordinates" class="form-label">Ubicación del árbol (requerido)</label>
-            <div id="form-coordinates-help" class="form-text">
-              Seleccioná la ubicación del árbol tocando un punto en el mapa o usando el botón "Localizar" para usar tu ubicación actual.
-            </div>
-            <arbolado-geo-input id="form-coordinates" name="coordinates" class="geo-input" js-geo-input required aria-describedby="form-coordinates-help"></arbolado-geo-input>
-            <div class="invalid-feedback">
-              Por favor seleccioná la ubicación del árbol.
-            </div>
-          </div>
-        </form>
-        <!-- Paso 3: Fotos (sólo para censistas) -->
-        <form novalidate class="d-none" js-step="images">
-          <h5>Fotos</h5>
-          <div class="mb-3">
-            <ul class="list-unstyled row" js-images>
-            </ul>
-            <span class="form-label d-block">Fotos del árbol (opcional)</span>
-            <div class="d-flex flex-wrap gap-2">
-              <!-- Some Android versions don't offer the camera on multiple image inputs, so a separate capture input is provided on touch devices -->
-              <label for="form-images-camera" class="btn btn-primary add-tree-form__camera-btn"><i class="fa-solid fa-camera"></i> Tomar foto</label>
-              <input class="d-none" type="file" id="form-images-camera" js-input="images-camera" accept="image/*" capture="environment" autocomplete="off">
-              <label for="form-images" class="btn btn-primary"><i class="fa-solid fa-images"></i> Elegir fotos</label>
-              <input class="d-none" type="file" id="form-images" name="images[]" js-input="images[]" accept="image/*" multiple autocomplete="off">
-            </div>
-          </div>
-        </form>
-        <!-- Paso 4: Identificación de especie -->
-        <form novalidate class="d-none" js-step="species">
-          <h5>Identificación de especie (requerido)</h5>
-          <arbolado-tab-group>
-            <ul class="nav nav-tabs">
-              <li class="nav-item">
-                <button type="button" class="nav-link active" aria-current="page" js-tab-btn="manual">Manual</button>
-              </li>
-              <li class="nav-item">
-                <button type="button" class="nav-link" js-tab-btn="auto">Automática</button>
-              </li>
-            </ul>
-            <div class="border border-top-0 p-3">
-              <div js-tab="manual" class="d-flex flex-column">
-                <div class="mb-3">
-                  <label for="form-species" class="form-label">Nombre científico/común</label>
-                  <arbolado-species-select id="form-species" name="species" js-input="species" aria-describedby="form-species-help" data-no-selection-label="Otro (especificar)"></arbolado-species-select>
-                  <div class="invalid-feedback">
-                    Por favor seleccioná alguna especie o seleciconá la opción "Automática" para identificarla automáticamente.
-                  </div>
-                  <div id="form-species-help" class="form-text">
-                    Género y especie. Si la especie no está en la lista o no sabés cuál es, seleccioná "Otro" y completá el nombre en el siguiente campo.
-                  </div>
-                </div>
-                <div js-species-manual class="d-none">
-                  <label for="form-species-manual" class="form-label">Nombre de la especie</label>
-                  <input name="species-manual" type="text" class="form-control" js-input="species-manual" id="form-species-manual" aria-describedby="form-species-manual-help">
-                  <div class="invalid-feedback">
-                    Por favor ingresá el nombre de la especie.
-                  </div>
-                  <div id="form-species-manual-help" class="form-text">
-                    Especificá el nombre de la especie de forma manual.
-                  </div>
-                </div>
-              </div>
-              <div js-tab="auto" class="d-none">
-                <div class="mb-3">
-                  <span class="form-label">Fotos</span>
-                  <div id="form-species-images-help" class="form-text">
-                    Seleccioná fotos del árbol y presioná el botón "Identificar" para intentar detectar automáticamente la especie del árbol.
-                  </div>
-                  <ul class="list-unstyled row" js-species-images>
-                  </ul>
-                  <div class="d-flex flex-wrap gap-2">
-                    <!-- Some Android versions don't offer the camera on multiple image inputs, so a separate capture input is provided on touch devices -->
-                    <label for="form-species-images-camera" class="btn btn-primary add-tree-form__camera-btn" aria-describedby="form-species-images-help" js-species-image-btn><i class="fa-solid fa-camera"></i> Tomar foto</label>
-                    <input class="d-none" type="file" id="form-species-images-camera" js-input="species-images-camera" accept="image/*" capture="environment" autocomplete="off">
-                    <label for="form-species-images" class="btn btn-primary" aria-describedby="form-species-images-help" js-species-image-btn><i class="fa-solid fa-images"></i> Elegir fotos</label>
-                    <input class="d-none" type="file" id="form-species-images" name="species-images[]" js-input="species-images[]" accept="image/*" multiple autocomplete="off">
-                  </div>
-                </div>
-                <div class="container">
-                  <div class="row gap-1 gap-lg-3">
-                    <label for="auto-species" class="form-label col-12 col-lg-auto p-0 flex-grow-0 align-self-center mb-0">Especie:</label>
-                    <input id="auto-species" class="form-control col flex-grow-1" type="text" autocomplete="off" name="auto-species" js-auto-species-input disabled>
-                    <button type="button" js-identify-btn class="btn btn-primary col-12 col-lg-auto flex-grow-0">
-                      Identificar
-                    </button>
+<arbolado-modal js-modal="add-tree">
+  <dialog class="modal fade" tabindex="-1" aria-labelledby="add-tree-title" js-dialog>
+    <div class="modal-dialog modal-lg">
+      <div class="modal-content" js-modal-content>
+        <div class="modal-header border-0">
+          <h4 id="add-tree-title">
+            Agregar árbol
+          </h4>
+          <button type="button" class="btn-close" js-modal-close aria-label="Cerrar">
+          </button>
+        </div>
+        <div class="progress" role="progressbar" aria-label="Progreso del formulario" aria-valuenow="0" aria-valuemin="0" aria-valuemax="100" style="height: 2px" js-progress>
+          <div class="progress-bar" js-progress-bar style="width: 0;"></div>
+        </div>
+        <div class="modal-body">
+          <!-- Paso 1: Datos personales -->
+          <form novalidate js-step="id">
+            <h5>Datos personales</h5>
+            <arbolado-tab-group js-tabgroup="personal-data">
+              <ul class="nav nav-tabs">
+                <li class="nav-item">
+                  <button type="button" class="nav-link active" aria-current="page" js-tab-btn="email">Email</button>
+                </li>
+                <li class="nav-item">
+                  <button type="button" class="nav-link" js-tab-btn="code">Censistas</button>
+                </li>
+              </ul>
+              <div class="border border-top-0 p-3">
+                <div js-tab="email" class="d-flex flex-column">
+                  <div class="mb-3">
+                    <label for="form-email" class="form-label">Email (requerido)</label>
+                    <input name="email" type="email" class="form-control" id="form-email" js-input="email" required>
                     <div class="invalid-feedback">
-                      Por favor seleccioná alguna foto y presioná el botón "Identificar" o determiná manualmente la especie seleccionando la opción "Manual"
+                      Por favor ingresá tu email.
+                    </div>
+                  </div>
+                  <div class="mb-3">
+                    <label for="form-name" class="form-label">Nombre o alias (requerido)</label>
+                    <input name="name" type="text" class="form-control" id="form-name" js-input="name" aria-describedby="form-name-help" required>
+                    <div class="invalid-feedback">
+                      Por favor ingresá tu nombre.
+                    </div>
+                    <div id="form-name-help" class="form-text">
+                      Nos interesa que tu ayuda sea visible, es por eso que te pedimos tu nombre (o podés ingresar un pseudónimo).
+                      El mismo figurará en la descripción del árbol ingresado.
+                    </div>
+                  </div>
+                  <div class="mb-3">
+                    <label for="form-website" class="form-label">Sitio web</label>
+                    <input name="website" type="url" class="form-control" id="form-website" aria-describedby="form-website-help" js-input="website">
+                    <div id="form-website-help" class="form-text">
+                      Opcional. Si tenés un sitio personal o de algún emprendimiento que quieras dar a conocer, podés publicarlo aquí y se publicará junto a tu nombre o alias.
+                      Podés usar tu perfil de instagram, facebook o twitter.
                     </div>
                   </div>
                 </div>
-                <div js-auto-species-error class="invalid-feedback">
-                  No se pudo identificar la especie de forma automática. Intentá nuevamente con otras fotos o seleccioná la especie de forma manual.
+                <div js-tab="code" class="d-none flex-column">
+                  <div class="text-danger d-none" role="alert" js-census-email-error>
+                    El email ingresado pertenece a una fuente censista. Para cargar árboles ingresá tu código.
+                  </div>
+                  <div class="mb-3">
+                    <label for="form-email" class="form-label">Código (requerido)</label>
+                    <input name="code" type="text" class="form-control" id="form-code" js-input="code" aria-describedby="form-code-help">
+                    <div class="invalid-feedback">
+                      Por favor ingresá un código válido.
+                    </div>
+                    <div id="form-code-help" class="form-text">
+                      Si sos un censista y tenés un código ingresalo acá. Si no tenés un código, ingresá tus datos en la pestaña "Email".
+                    </div>
+                  </div>
                 </div>
               </div>
+            </arbolado-tab-group>
+            <div class="d-flex justify-content-end">
+              <div class="form-check form-switch mt-3 mb-0 d-inline-block">
+                <input type="checkbox" class="form-check-input" id="input-remember" name="remember" js-input="remember" checked>
+                <label class="form-check-label" for="input-remember">
+                  Recordar datos
+                </label>
+              </div>
             </div>
-          </arbolado-tab-group>
-        </form>
-        <!-- Paso 5: Datos del árbol -->
-        <form novalidate class="d-none" js-step="data">
-          <h5>Datos del árbol (opcionales)</h5>
-          <div class="mb-3 d-none" js-input-wrapper="place">
-            <span class="form-label">Lugar</span>
-            <div class="form-check">
-              <input class="form-check-input" type="radio" name="place" id="place-1" value="plantera">
-              <label class="form-check-label" for="place-1">
-                Plantera
-              </label>
+          </form>
+          <!-- Paso 2: Ubicación -->
+          <form novalidate class="d-none" js-step="location">
+            <h5>Ubicación</h5>
+            <div class="mb-3 d-none" js-input-wrapper="block">
+              <label for="form-block" class="form-label">Manzana (requerido)</label>
+              <input name="block" type="text" class="form-control" id="form-block" js-input="block" aria-describedby="form-block-help">
+              <div class="invalid-feedback">
+                Por favor ingresá la manzana.
+              </div>
+              <div id="form-block-help" class="form-text">
+                Ingresá el código de la manzana en la que está ubicado el árbol.
+              </div>
             </div>
-            <div class="form-check">
-              <input class="form-check-input" type="radio" name="place" id="place-2" value="cinta verde">
-              <label class="form-check-label" for="place-2">
-                Cinta verde
-              </label>
+            <div class="mb-3 d-none" js-input-wrapper="street">
+              <label for="form-street" class="form-label">Calle (requerido)</label>
+              <input name="street" type="text" class="form-control" id="form-street" js-input="street" aria-describedby="form-street-help">
+              <div class="invalid-feedback">
+                Por favor ingresá una calle.
+              </div>
+              <div id="form-street-help" class="form-text">
+                Ingresá la calle sobre la que está ubicado el árbol.
+              </div>
             </div>
-            <div class="form-check">
-              <input class="form-check-input" type="radio" name="place" id="place-3" value="plaza-parque">
-              <label class="form-check-label" for="place-3">
-                Plaza / Parque
-              </label>
+            <div class="mb-3 d-none" js-input-wrapper="street-number">
+              <label for="form-street-number" class="form-label">Altura (requerido)</label>
+              <input name="street-number" type="text" class="form-control" id="form-street-number" js-input="street-number" aria-describedby="form-street-number-help">
+              <div class="invalid-feedback">
+                Por favor ingresá una altura.
+              </div>
+              <div id="form-street-number-help" class="form-text">
+                Ingresá la altura de la calle sobre la que está ubicado el árbol.
+              </div>
             </div>
-          </div>
-          <div class="mb-3" js-input-wrapper="development">
-            <span class="form-label">Etapa de desarrollo</span>
-            <div class="form-check">
-              <input class="form-check-input" type="radio" name="development" id="development-0" aria-describedby="form-development-help" value="recién plantado">
-              <label class="form-check-label" for="development-0">
-                Recién plantado
-              </label>
+            <div class="mb-3">
+              <label for="form-coordinates" class="form-label">Ubicación del árbol (requerido)</label>
+              <div id="form-coordinates-help" class="form-text">
+                Seleccioná la ubicación del árbol tocando un punto en el mapa o usando el botón "Localizar" para usar tu ubicación actual.
+              </div>
+              <arbolado-geo-input id="form-coordinates" name="coordinates" class="geo-input" js-geo-input required aria-describedby="form-coordinates-help"></arbolado-geo-input>
+              <div class="invalid-feedback">
+                Por favor seleccioná la ubicación del árbol.
+              </div>
             </div>
-            <div class="form-check">
-              <input class="form-check-input" type="radio" name="development" id="development-1" aria-describedby="form-development-help" value="joven">
-              <label class="form-check-label" for="development-1">
-                Joven
-              </label>
+          </form>
+          <!-- Paso 3: Fotos (sólo para censistas) -->
+          <form novalidate class="d-none" js-step="images">
+            <h5>Fotos</h5>
+            <div class="mb-3">
+              <ul class="list-unstyled row" js-images>
+              </ul>
+              <span class="form-label d-block">Fotos del árbol (opcional)</span>
+              <div class="d-flex flex-wrap gap-2">
+                <!-- Some Android versions don't offer the camera on multiple image inputs, so a separate capture input is provided on touch devices -->
+                <label for="form-images-camera" class="btn btn-primary add-tree-form__camera-btn"><i class="fa-solid fa-camera"></i> Tomar foto</label>
+                <input class="d-none" type="file" id="form-images-camera" js-input="images-camera" accept="image/*" capture="environment" autocomplete="off">
+                <label for="form-images" class="btn btn-primary"><i class="fa-solid fa-images"></i> Elegir fotos</label>
+                <input class="d-none" type="file" id="form-images" name="images[]" js-input="images[]" accept="image/*" multiple autocomplete="off">
+              </div>
             </div>
-            <div class="form-check">
-              <input class="form-check-input" type="radio" name="development" id="development-2" aria-describedby="form-development-help" value="adulto">
-              <label class="form-check-label" for="development-2">
-                Adulto
-              </label>
+          </form>
+          <!-- Paso 4: Identificación de especie -->
+          <form novalidate class="d-none" js-step="species">
+            <h5>Identificación de especie (requerido)</h5>
+            <arbolado-tab-group>
+              <ul class="nav nav-tabs">
+                <li class="nav-item">
+                  <button type="button" class="nav-link active" aria-current="page" js-tab-btn="manual">Manual</button>
+                </li>
+                <li class="nav-item">
+                  <button type="button" class="nav-link" js-tab-btn="auto">Automática</button>
+                </li>
+              </ul>
+              <div class="border border-top-0 p-3">
+                <div js-tab="manual" class="d-flex flex-column">
+                  <div class="mb-3">
+                    <label for="form-species" class="form-label">Nombre científico/común</label>
+                    <arbolado-species-select id="form-species" name="species" js-input="species" aria-describedby="form-species-help" data-no-selection-label="Otro (especificar)"></arbolado-species-select>
+                    <div class="invalid-feedback">
+                      Por favor seleccioná alguna especie o seleciconá la opción "Automática" para identificarla automáticamente.
+                    </div>
+                    <div id="form-species-help" class="form-text">
+                      Género y especie. Si la especie no está en la lista o no sabés cuál es, seleccioná "Otro" y completá el nombre en el siguiente campo.
+                    </div>
+                  </div>
+                  <div js-species-manual class="d-none">
+                    <label for="form-species-manual" class="form-label">Nombre de la especie</label>
+                    <input name="species-manual" type="text" class="form-control" js-input="species-manual" id="form-species-manual" aria-describedby="form-species-manual-help">
+                    <div class="invalid-feedback">
+                      Por favor ingresá el nombre de la especie.
+                    </div>
+                    <div id="form-species-manual-help" class="form-text">
+                      Especificá el nombre de la especie de forma manual.
+                    </div>
+                  </div>
+                </div>
+                <div js-tab="auto" class="d-none">
+                  <div class="mb-3">
+                    <span class="form-label">Fotos</span>
+                    <div id="form-species-images-help" class="form-text">
+                      Seleccioná fotos del árbol y presioná el botón "Identificar" para intentar detectar automáticamente la especie del árbol.
+                    </div>
+                    <ul class="list-unstyled row" js-species-images>
+                    </ul>
+                    <div class="d-flex flex-wrap gap-2">
+                      <!-- Some Android versions don't offer the camera on multiple image inputs, so a separate capture input is provided on touch devices -->
+                      <label for="form-species-images-camera" class="btn btn-primary add-tree-form__camera-btn" aria-describedby="form-species-images-help" js-species-image-btn><i class="fa-solid fa-camera"></i> Tomar foto</label>
+                      <input class="d-none" type="file" id="form-species-images-camera" js-input="species-images-camera" accept="image/*" capture="environment" autocomplete="off">
+                      <label for="form-species-images" class="btn btn-primary" aria-describedby="form-species-images-help" js-species-image-btn><i class="fa-solid fa-images"></i> Elegir fotos</label>
+                      <input class="d-none" type="file" id="form-species-images" name="species-images[]" js-input="species-images[]" accept="image/*" multiple autocomplete="off">
+                    </div>
+                  </div>
+                  <div class="container">
+                    <div class="row gap-1 gap-lg-3">
+                      <label for="auto-species" class="form-label col-12 col-lg-auto p-0 flex-grow-0 align-self-center mb-0">Especie:</label>
+                      <input id="auto-species" class="form-control col flex-grow-1" type="text" autocomplete="off" name="auto-species" js-auto-species-input disabled>
+                      <button type="button" js-identify-btn class="btn btn-primary col-12 col-lg-auto flex-grow-0">
+                        Identificar
+                      </button>
+                      <div class="invalid-feedback">
+                        Por favor seleccioná alguna foto y presioná el botón "Identificar" o determiná manualmente la especie seleccionando la opción "Manual"
+                      </div>
+                    </div>
+                  </div>
+                  <div js-auto-species-error class="invalid-feedback">
+                    No se pudo identificar la especie de forma automática. Intentá nuevamente con otras fotos o seleccioná la especie de forma manual.
+                  </div>
+                </div>
+              </div>
+            </arbolado-tab-group>
+          </form>
+          <!-- Paso 5: Datos del árbol -->
+          <form novalidate class="d-none" js-step="data">
+            <h5>Datos del árbol (opcionales)</h5>
+            <div class="mb-3 d-none" js-input-wrapper="place">
+              <span class="form-label">Lugar</span>
+              <div class="form-check">
+                <input class="form-check-input" type="radio" name="place" id="place-1" value="plantera">
+                <label class="form-check-label" for="place-1">
+                  Plantera
+                </label>
+              </div>
+              <div class="form-check">
+                <input class="form-check-input" type="radio" name="place" id="place-2" value="cinta verde">
+                <label class="form-check-label" for="place-2">
+                  Cinta verde
+                </label>
+              </div>
+              <div class="form-check">
+                <input class="form-check-input" type="radio" name="place" id="place-3" value="plaza-parque">
+                <label class="form-check-label" for="place-3">
+                  Plaza / Parque
+                </label>
+              </div>
             </div>
-            <div class="form-check">
-              <input class="form-check-input" type="radio" name="development" id="development-3" aria-describedby="form-development-help" value="senescente">
-              <label class="form-check-label" for="development-3">
-                Senescente
-              </label>
+            <div class="mb-3" js-input-wrapper="development">
+              <span class="form-label">Etapa de desarrollo</span>
+              <div class="form-check">
+                <input class="form-check-input" type="radio" name="development" id="development-0" aria-describedby="form-development-help" value="recién plantado">
+                <label class="form-check-label" for="development-0">
+                  Recién plantado
+                </label>
+              </div>
+              <div class="form-check">
+                <input class="form-check-input" type="radio" name="development" id="development-1" aria-describedby="form-development-help" value="joven">
+                <label class="form-check-label" for="development-1">
+                  Joven
+                </label>
+              </div>
+              <div class="form-check">
+                <input class="form-check-input" type="radio" name="development" id="development-2" aria-describedby="form-development-help" value="adulto">
+                <label class="form-check-label" for="development-2">
+                  Adulto
+                </label>
+              </div>
+              <div class="form-check">
+                <input class="form-check-input" type="radio" name="development" id="development-3" aria-describedby="form-development-help" value="senescente">
+                <label class="form-check-label" for="development-3">
+                  Senescente
+                </label>
+              </div>
+              <div id="form-development-help" class="form-text">
+                Cada especie tiene su evolución, es por eso que no lo podemos medir en años.
+              </div>
             </div>
-            <div id="form-development-help" class="form-text">
-              Cada especie tiene su evolución, es por eso que no lo podemos medir en años.
+            <div class="mb-3 d-none" js-input-wrapper="vitality">
+              <span class="form-label">Vitalidad</span>
+              <div class="form-check">
+                <input class="form-check-input" type="radio" name="vitality" id="vitality-1" value="1">
+                <label class="form-check-label" for="vitality-1">
+                  Vigoroso
+                </label>
+              </div>
+              <div class="form-check">
+                <input class="form-check-input" type="radio" name="vitality" id="vitality-2" value="2">
+                <label class="form-check-label" for="vitality-2">
+                  Vigor medio
+                </label>
+              </div>
+              <div class="form-check">
+                <input class="form-check-input" type="radio" name="vitality" id="vitality-3" value="3">
+                <label class="form-check-label" for="vitality-3">
+                  Poca vitalidad
+                </label>
+              </div>
+              <div class="form-check">
+                <input class="form-check-input" type="radio" name="vitality" id="vitality-4" value="4">
+                <label class="form-check-label" for="vitality-4">
+                  Seco
+                </label>
+              </div>
             </div>
-          </div>
-          <div class="mb-3 d-none" js-input-wrapper="vitality">
-            <span class="form-label">Vitalidad</span>
-            <div class="form-check">
-              <input class="form-check-input" type="radio" name="vitality" id="vitality-1" value="1">
-              <label class="form-check-label" for="vitality-1">
-                Vigoroso
-              </label>
+            <div class="mb-3" js-input-wrapper="health">
+              <span class="form-label">Estado fitosanitario del árbol </span>
+              <div class="form-check">
+                <input class="form-check-input" type="radio" name="health" id="health-1" aria-describedby="form-health-help" value="sano">
+                <label class="form-check-label" for="health-1">
+                  Se lo ve sano
+                </label>
+              </div>
+              <div class="form-check">
+                <input class="form-check-input" type="radio" name="health" id="health-2" aria-describedby="form-health-help" value="hongos">
+                <label class="form-check-label" for="health-2">
+                  Hojas con hongos
+                </label>
+              </div>
+              <div class="form-check">
+                <input class="form-check-input" type="radio" name="health" id="health-3" aria-describedby="form-health-help" value="hueco">
+                <label class="form-check-label" for="health-3">
+                  Tronco ahuecado
+                </label>
+              </div>
+              <div class="form-check">
+                <input class="form-check-input" type="radio" name="health" id="health-4" aria-describedby="form-health-help" value="plaga">
+                <label class="form-check-label" for="health-4">
+                  Está plagado de insectos
+                </label>
+              </div>
+              <div class="form-check">
+                <input class="form-check-input" type="radio" name="health" id="health-5" aria-describedby="form-health-help" value="otros">
+                <label class="form-check-label" for="health-5">
+                  Se lo ve enfermo pero no sé bien de qué se trata
+                </label>
+              </div>
             </div>
-            <div class="form-check">
-              <input class="form-check-input" type="radio" name="vitality" id="vitality-2" value="2">
-              <label class="form-check-label" for="vitality-2">
-                Vigor medio
-              </label>
+            <div class="mb-3" js-input-wrapper="inclination">
+              <span class="form-label">Inclinación estimada del tronco</span>
+              <div class="form-check">
+                <input class="form-check-input" type="radio" name="inclination" id="inclination-1" aria-describedby="form-inclination-help" value="0">
+                <label class="form-check-label" for="inclination-1">
+                  Tronco normal (0º a 5º)
+                </label>
+              </div>
+              <div class="form-check">
+                <input class="form-check-input" type="radio" name="inclination" id="inclination-2" aria-describedby="form-inclination-help" value="10">
+                <label class="form-check-label" for="inclination-2">
+                  Levemente inclinado (5º a 15º)
+                </label>
+              </div>
+              <div class="form-check">
+                <input class="form-check-input" type="radio" name="inclination" id="inclination-3" aria-describedby="form-inclination-help" value="20">
+                <label class="form-check-label" for="inclination-3">
+                  Moderadamente inclinado (15º a 25º)
+                </label>
+              </div>
+              <div class="form-check">
+                <input class="form-check-input" type="radio" name="inclination" id="inclination-4" aria-describedby="form-inclination-help" value="30">
+                <label class="form-check-label" for="inclination-4">
+                  Riesgo de caída (25º a 35º)
+                </label>
+              </div>
+              <div class="form-check">
+                <input class="form-check-input" type="radio" name="inclination" id="inclination-5" aria-describedby="form-inclination-help" value="90">
+                <label class="form-check-label" for="inclination-5">
+                  Muy riesgoso (> a 35º)
+                </label>
+              </div>
+              <div id="form-inclination-help" class="form-text">
+                Ingresá el valor en grados con respecto a la vertical.
+              </div>
             </div>
-            <div class="form-check">
-              <input class="form-check-input" type="radio" name="vitality" id="vitality-3" value="3">
-              <label class="form-check-label" for="vitality-3">
-                Poca vitalidad
-              </label>
+            <div class="mb-3" js-input-wrapper="height">
+              <label for="form-height" class="form-label">Altura total (m)</label>
+              <input name="height" type="text" inputmode="decimal" pattern="[0-9]+([.,][0-9]+)?" class="form-control" id="form-height" aria-describedby="form-height-help" js-input="height">
+              <div class="invalid-feedback">
+                Ingresá un número válido (por ejemplo: 4,5 o 4.5).
+              </div>
+              <div id="form-height-help" class="form-text">
+                Ingresá el valor en metros.
+              </div>
             </div>
-            <div class="form-check">
-              <input class="form-check-input" type="radio" name="vitality" id="vitality-4" value="4">
-              <label class="form-check-label" for="vitality-4">
-                Seco
-              </label>
+            <div class="mb-3" js-input-wrapper="diameter">
+              <label for="form-diameter-trunk" class="form-label">DAP - Diámetro de tronco (cm)</label>
+              <input name="diameter-trunk" type="text" inputmode="decimal" pattern="[0-9]+([.,][0-9]+)?" class="form-control" id="form-diameter-trunk" aria-describedby="form-diameter-trunk-help" js-input="diameter">
+              <div class="invalid-feedback">
+                Ingresá un número válido (por ejemplo: 25,5 o 25.5).
+              </div>
+              <div id="form-diameter-trunk-help" class="form-text">
+                Tomá el diámetro a la altura del pecho. Por favor, ingresá el valor en centímetros.
+              </div>
             </div>
-          </div>
-          <div class="mb-3" js-input-wrapper="health">
-            <span class="form-label">Estado fitosanitario del árbol </span>
-            <div class="form-check">
-              <input class="form-check-input" type="radio" name="health" id="health-1" aria-describedby="form-health-help" value="sano">
-              <label class="form-check-label" for="health-1">
-                Se lo ve sano
-              </label>
+            <div class="mb-3 d-none" js-input-wrapper="diameter-canopy">
+              <label for="form-diameter-canopy" class="form-label">Diámetro de copa (m)</label>
+              <input name="diameter-canopy" type="text" inputmode="decimal" pattern="[0-9]+([.,][0-9]+)?" class="form-control" id="form-diameter-canopy" aria-describedby="form-diameter-canopy-help">
+              <div class="invalid-feedback">
+                Ingresá un número válido (por ejemplo: 4,5 o 4.5).
+              </div>
+              <div id="form-diameter-canopy-help" class="form-text">
+                Ingresá el valor en metros.
+              </div>
             </div>
-            <div class="form-check">
-              <input class="form-check-input" type="radio" name="health" id="health-2" aria-describedby="form-health-help" value="hongos">
-              <label class="form-check-label" for="health-2">
-                Hojas con hongos
-              </label>
+            <div class="mb-3 d-none" js-input-wrapper="canopy-height">
+              <label for="form-canopy-height" class="form-label">Altura de copa (m)</label>
+              <input name="canopy-height" type="text" inputmode="decimal" pattern="[0-9]+([.,][0-9]+)?" class="form-control" id="form-canopy-height" aria-describedby="form-canopy-height-help">
+              <div class="invalid-feedback">
+                Ingresá un número válido (por ejemplo: 3,5 o 3.5).
+              </div>
+              <div id="form-canopy-height-help" class="form-text">
+                Ingresá el valor en metros.
+              </div>
             </div>
-            <div class="form-check">
-              <input class="form-check-input" type="radio" name="health" id="health-3" aria-describedby="form-health-help" value="hueco">
-              <label class="form-check-label" for="health-3">
-                Tronco ahuecado
-              </label>
+            <div class="mb-3 d-none" js-input-wrapper="trunk-height">
+              <label for="form-trunk-height" class="form-label">Altura de tronco (m)</label>
+              <input name="trunk-height" type="text" inputmode="decimal" pattern="[0-9]+([.,][0-9]+)?" class="form-control" id="form-trunk-height" aria-describedby="form-trunk-height-help">
+              <div class="invalid-feedback">
+                Ingresá un número válido (por ejemplo: 1,5 o 1.5).
+              </div>
+              <div id="form-trunk-height-help" class="form-text">
+                Ingresá el valor en metros.
+              </div>
             </div>
-            <div class="form-check">
-              <input class="form-check-input" type="radio" name="health" id="health-4" aria-describedby="form-health-help" value="plaga">
-              <label class="form-check-label" for="health-4">
-                Está plagado de insectos
-              </label>
+            <div class="mb-3 d-none" js-input-wrapper="coverage">
+              <span class="form-label">Cobertura de la copa</span>
+              <div class="form-check">
+                <input class="form-check-input" type="radio" name="coverage" id="coverage-1" value="1-25">
+                <label class="form-check-label" for="coverage-1">
+                  1% a 25%
+                </label>
+              </div>
+              <div class="form-check">
+                <input class="form-check-input" type="radio" name="coverage" id="coverage-2" value="26-50">
+                <label class="form-check-label" for="coverage-2">
+                  26% a 50%
+                </label>
+              </div>
+              <div class="form-check">
+                <input class="form-check-input" type="radio" name="coverage" id="coverage-3" value="51-75">
+                <label class="form-check-label" for="coverage-3">
+                  51% a 75%
+                </label>
+              </div>
+              <div class="form-check">
+                <input class="form-check-input" type="radio" name="coverage" id="coverage-4" value="76-100">
+                <label class="form-check-label" for="coverage-4">
+                  76% a 100%
+                </label>
+              </div>
             </div>
-            <div class="form-check">
-              <input class="form-check-input" type="radio" name="health" id="health-5" aria-describedby="form-health-help" value="otros">
-              <label class="form-check-label" for="health-5">
-                Se lo ve enfermo pero no sé bien de qué se trata
-              </label>
+            <div class="mb-3">
+              <label for="form-notes" class="form-label">Notas</label>
+              <textarea name="notes" class="form-control" id="form-notes" aria-describedby="form-notes-help"></textarea>
+              <div id="form-notes-help" class="form-text">
+                Comentarios, notas y/o observaciones sobre el árbol o su entorno.
+              </div>
             </div>
-          </div>
-          <div class="mb-3" js-input-wrapper="inclination">
-            <span class="form-label">Inclinación estimada del tronco</span>
-            <div class="form-check">
-              <input class="form-check-input" type="radio" name="inclination" id="inclination-1" aria-describedby="form-inclination-help" value="0">
-              <label class="form-check-label" for="inclination-1">
-                Tronco normal (0º a 5º)
-              </label>
-            </div>
-            <div class="form-check">
-              <input class="form-check-input" type="radio" name="inclination" id="inclination-2" aria-describedby="form-inclination-help" value="10">
-              <label class="form-check-label" for="inclination-2">
-                Levemente inclinado (5º a 15º)
-              </label>
-            </div>
-            <div class="form-check">
-              <input class="form-check-input" type="radio" name="inclination" id="inclination-3" aria-describedby="form-inclination-help" value="20">
-              <label class="form-check-label" for="inclination-3">
-                Moderadamente inclinado (15º a 25º)
-              </label>
-            </div>
-            <div class="form-check">
-              <input class="form-check-input" type="radio" name="inclination" id="inclination-4" aria-describedby="form-inclination-help" value="30">
-              <label class="form-check-label" for="inclination-4">
-                Riesgo de caída (25º a 35º)
-              </label>
-            </div>
-            <div class="form-check">
-              <input class="form-check-input" type="radio" name="inclination" id="inclination-5" aria-describedby="form-inclination-help" value="90">
-              <label class="form-check-label" for="inclination-5">
-                Muy riesgoso (> a 35º)
-              </label>
-            </div>
-            <div id="form-inclination-help" class="form-text">
-              Ingresá el valor en grados con respecto a la vertical.
-            </div>
-          </div>
-          <div class="mb-3" js-input-wrapper="height">
-            <label for="form-height" class="form-label">Altura total (m)</label>
-            <input name="height" type="text" inputmode="decimal" pattern="[0-9]+([.,][0-9]+)?" class="form-control" id="form-height" aria-describedby="form-height-help" js-input="height">
-            <div class="invalid-feedback">
-              Ingresá un número válido (por ejemplo: 4,5 o 4.5).
-            </div>
-            <div id="form-height-help" class="form-text">
-              Ingresá el valor en metros.
-            </div>
-          </div>
-          <div class="mb-3" js-input-wrapper="diameter">
-            <label for="form-diameter-trunk" class="form-label">DAP - Diámetro de tronco (cm)</label>
-            <input name="diameter-trunk" type="text" inputmode="decimal" pattern="[0-9]+([.,][0-9]+)?" class="form-control" id="form-diameter-trunk" aria-describedby="form-diameter-trunk-help" js-input="diameter">
-            <div class="invalid-feedback">
-              Ingresá un número válido (por ejemplo: 25,5 o 25.5).
-            </div>
-            <div id="form-diameter-trunk-help" class="form-text">
-              Tomá el diámetro a la altura del pecho. Por favor, ingresá el valor en centímetros.
-            </div>
-          </div>
-          <div class="mb-3 d-none" js-input-wrapper="diameter-canopy">
-            <label for="form-diameter-canopy" class="form-label">Diámetro de copa (m)</label>
-            <input name="diameter-canopy" type="text" inputmode="decimal" pattern="[0-9]+([.,][0-9]+)?" class="form-control" id="form-diameter-canopy" aria-describedby="form-diameter-canopy-help">
-            <div class="invalid-feedback">
-              Ingresá un número válido (por ejemplo: 4,5 o 4.5).
-            </div>
-            <div id="form-diameter-canopy-help" class="form-text">
-              Ingresá el valor en metros.
-            </div>
-          </div>
-          <div class="mb-3 d-none" js-input-wrapper="canopy-height">
-            <label for="form-canopy-height" class="form-label">Altura de copa (m)</label>
-            <input name="canopy-height" type="text" inputmode="decimal" pattern="[0-9]+([.,][0-9]+)?" class="form-control" id="form-canopy-height" aria-describedby="form-canopy-height-help">
-            <div class="invalid-feedback">
-              Ingresá un número válido (por ejemplo: 3,5 o 3.5).
-            </div>
-            <div id="form-canopy-height-help" class="form-text">
-              Ingresá el valor en metros.
-            </div>
-          </div>
-          <div class="mb-3 d-none" js-input-wrapper="trunk-height">
-            <label for="form-trunk-height" class="form-label">Altura de tronco (m)</label>
-            <input name="trunk-height" type="text" inputmode="decimal" pattern="[0-9]+([.,][0-9]+)?" class="form-control" id="form-trunk-height" aria-describedby="form-trunk-height-help">
-            <div class="invalid-feedback">
-              Ingresá un número válido (por ejemplo: 1,5 o 1.5).
-            </div>
-            <div id="form-trunk-height-help" class="form-text">
-              Ingresá el valor en metros.
-            </div>
-          </div>
-          <div class="mb-3 d-none" js-input-wrapper="coverage">
-            <span class="form-label">Cobertura de la copa</span>
-            <div class="form-check">
-              <input class="form-check-input" type="radio" name="coverage" id="coverage-1" value="1-25">
-              <label class="form-check-label" for="coverage-1">
-                1% a 25%
-              </label>
-            </div>
-            <div class="form-check">
-              <input class="form-check-input" type="radio" name="coverage" id="coverage-2" value="26-50">
-              <label class="form-check-label" for="coverage-2">
-                26% a 50%
-              </label>
-            </div>
-            <div class="form-check">
-              <input class="form-check-input" type="radio" name="coverage" id="coverage-3" value="51-75">
-              <label class="form-check-label" for="coverage-3">
-                51% a 75%
-              </label>
-            </div>
-            <div class="form-check">
-              <input class="form-check-input" type="radio" name="coverage" id="coverage-4" value="76-100">
-              <label class="form-check-label" for="coverage-4">
-                76% a 100%
-              </label>
-            </div>
-          </div>
-          <div class="mb-3">
-            <label for="form-notes" class="form-label">Notas</label>
-            <textarea name="notes" class="form-control" id="form-notes" aria-describedby="form-notes-help"></textarea>
-            <div id="form-notes-help" class="form-text">
-              Comentarios, notas y/o observaciones sobre el árbol o su entorno.
-            </div>
-          </div>
-        </form>
-        <form novalidate class="d-none" js-step="end">
-          Gracias!
-        </form>
-      </div>
-      <div class="modal-footer">
-        <button type="button" class="btn btn-outline-dark me-auto" data-bs-dismiss="modal" js-cancel-btn>
-          Cancelar
-        </button>
-        <button type="button" class="btn btn-outline-primary d-none" js-prev-btn>
-          Anterior
-        </button>
-        <button type="button" class="btn btn-outline-primary" js-next-btn>
-          Siguiente
-        </button>
-        <button type="button" class="btn btn-primary d-none" js-submit-btn>
-          Enviar
-        </button>
-        <button type="button" class="btn btn-outline-dark ms-auto d-none" data-bs-dismiss="modal" js-close-btn>
-          Cerrar
-        </button>
-        <button type="button" class="btn btn-primary d-none" js-reset-btn>
-          Agregar otro árbol
-        </button>
+          </form>
+          <form novalidate class="d-none" js-step="end">
+            Gracias!
+          </form>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline-dark me-auto" js-modal-close js-cancel-btn>
+            Cancelar
+          </button>
+          <button type="button" class="btn btn-outline-primary d-none" js-prev-btn>
+            Anterior
+          </button>
+          <button type="button" class="btn btn-outline-primary" js-next-btn>
+            Siguiente
+          </button>
+          <button type="button" class="btn btn-primary d-none" js-submit-btn>
+            Enviar
+          </button>
+          <button type="button" class="btn btn-outline-dark ms-auto d-none" js-modal-close js-close-btn>
+            Cerrar
+          </button>
+          <button type="button" class="btn btn-primary d-none" js-reset-btn>
+            Agregar otro árbol
+          </button>
+        </div>
       </div>
     </div>
-  </div>
-</div>
+    <!-- Inside the dialog, as the rest of the page is inert while it's open -->
+    <arbolado-captcha js-captcha-widget></arbolado-captcha>
+  </dialog>
+</arbolado-modal>

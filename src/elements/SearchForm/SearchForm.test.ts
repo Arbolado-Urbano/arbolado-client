@@ -1,10 +1,11 @@
-import { Offcanvas } from 'bootstrap'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+import Modal from '../Modal'
 import SearchForm from './SearchForm'
 import SpeciesSelect from '../SpeciesSelect/SpeciesSelect'
 import { setupArbolado, SPECIES } from '../../test/helpers'
 
+customElements.define('arbolado-modal', Modal)
 customElements.define('arbolado-species-select', SpeciesSelect)
 customElements.define('arbolado-form', SearchForm)
 
@@ -14,7 +15,11 @@ customElements.define('arbolado-form', SearchForm)
  * @return The form and its inner elements.
  */
 const render = () => {
-  document.body.insertAdjacentHTML('beforeend', '<aside class="offcanvas" js-filters-menu><arbolado-form></arbolado-form></aside>')
+  document.body.insertAdjacentHTML('beforeend', `
+    <arbolado-modal js-modal="filters" js-filters-menu>
+      <dialog js-dialog><aside js-modal-content><arbolado-form></arbolado-form></aside></dialog>
+    </arbolado-modal>
+  `)
   const element = document.querySelector('arbolado-form') as SearchForm
   return {
     element,
@@ -47,7 +52,7 @@ describe('SearchForm', () => {
   let search: ReturnType<typeof vi.fn<(event: Event) => void>>
 
   beforeEach(() => {
-    hideSidebar = vi.spyOn(Offcanvas.prototype, 'hide').mockImplementation(() => {})
+    hideSidebar = vi.spyOn(Modal.prototype, 'hide').mockImplementation(() => {})
     // jsdom doesn't implement scrolling
     vi.spyOn(window, 'scrollTo').mockImplementation(() => {})
     search = vi.fn<(event: Event) => void>()

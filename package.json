@@ -18,12 +18,10 @@
   },
   "dependencies": {
     "@fortawesome/fontawesome-free": "7.3.1",
-    "@popperjs/core": "2.11.8",
     "bootstrap": "5.3.9",
     "mapbox-gl": "3.36.1"
   },
   "devDependencies": {
-    "@types/bootstrap": "5.2.11",
     "@types/cloudflare-turnstile": "0.2.2",
     "fake-indexeddb": "6.2.9",
     "jsdom": "31.0.1",

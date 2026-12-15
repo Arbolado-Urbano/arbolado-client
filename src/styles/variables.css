@@ -1,0 +1,5 @@
+:root {
+  --color-primary: #5cba9d;
+  /* Behind modals, over a blurred page */
+  --color-backdrop: rgb(9 9 11 / .4);
+}

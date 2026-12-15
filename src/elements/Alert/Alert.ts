@@ -1,6 +1,6 @@
 import AlertTemplate from './Alert.html?raw'
 
-/** Dismissible Bootstrap alert. Emits `arbolado:alert/closed` once its hide animation ends. */
+/** Dismissible alert. Emits `arbolado:alert/closed` once its hide animation ends. */
 export default class Alert extends HTMLElement {
   /** Element holding the alert's message. Only exists once connected. */
   private contentElement?: HTMLElement
@@ -37,6 +37,8 @@ export default class Alert extends HTMLElement {
     this.innerHTML = AlertTemplate
     this.classList.add('alert', 'alert-dismissible', 'fade')
     this.setAttribute('role', 'alert')
+    // A popover, to show in the top layer on top of modals
+    this.setAttribute('popover', 'manual')
     this.contentElement = this.querySelector('[js-alert-content]') as HTMLElement
     if (this.type) this.setType(this.type)
     this.setContent(this.dataset['content'] ?? this.content)
@@ -45,11 +47,12 @@ export default class Alert extends HTMLElement {
   }
 
   /**
-   * Shows the alert.
+   * Shows the alert, in the top layer: on top of any modal open by then.
    *
    * @param time - If given, milliseconds after which the alert hides itself.
    */
   show(time?: number) {
+    if (!this.matches(':popover-open')) this.showPopover()
     this.classList.add('show')
     if (time) setTimeout(this.hide, time)
   }

@@ -135,9 +135,18 @@ export default class Arbolado {
     else this.overlay.classList.remove('show')
   }
 
+  /**
+   * Calls the last function waiting for Escape (e.g. closes the last modal or dropdown opened).
+   *
+   * @param event - Key press anywhere in the document.
+   */
   handleEsc = (event: KeyboardEvent) => {
     if (event.key !== 'Escape') return
-    this.callOnEsc.pop()?.()
+    const callback = this.callOnEsc.pop()
+    if (!callback) return
+    // Keep the browser from also closing an open modal dialog
+    event.preventDefault()
+    callback()
   }
 
   callOnEscPush = (f: Function) => {

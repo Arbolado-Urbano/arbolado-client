@@ -15,6 +15,8 @@ export type ArboladoEventMap = {
   'arbolado:tab/open': CustomEvent<void>
   'arbolado:tab/close': CustomEvent<void>
   'arbolado:alert/closed': CustomEvent<void>
+  'arbolado:modal/open': CustomEvent<void>
+  'arbolado:modal/close': CustomEvent<void>
   'arbolado:geo/searching': CustomEvent<void>
   'arbolado:address/selected': CustomEvent<{ lat: number, lng: number }>
   'arbolado:geo/success': CustomEvent<{ lat: number, lng: number }>

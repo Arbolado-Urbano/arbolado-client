@@ -5,6 +5,24 @@ import { afterEach, beforeEach } from 'vitest'
 import Alert from '../elements/Alert/Alert'
 import { DB_NAME } from '../Database'
 
+// jsdom has HTMLDialogElement and its `open` property, but not its methods
+if (!HTMLDialogElement.prototype.show) {
+  HTMLDialogElement.prototype.show = function () { this.open = true }
+  HTMLDialogElement.prototype.showModal = function () { this.open = true }
+  HTMLDialogElement.prototype.close = function (returnValue?: string) {
+    if (!this.open) return
+    if (returnValue !== undefined) this.returnValue = returnValue
+    this.open = false
+    this.dispatchEvent(new Event('close'))
+  }
+}
+
+// Nor the Popover API
+if (!HTMLElement.prototype.showPopover) {
+  HTMLElement.prototype.showPopover = function () {}
+  HTMLElement.prototype.hidePopover = function () {}
+}
+
 // Alert is instantiated with `new`, which needs the element to be registered
 if (!customElements.get('arbolado-alert')) customElements.define('arbolado-alert', Alert)
 
