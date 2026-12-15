@@ -33,11 +33,11 @@
   flex-wrap: wrap;
 }
 
-.flex-grow-0 {
+.grow-0 {
   flex-grow: 0;
 }
 
-.flex-grow-1 {
+.grow {
   flex-grow: 1;
 }
 
