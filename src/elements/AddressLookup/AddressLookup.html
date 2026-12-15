@@ -4,11 +4,14 @@
       <span class="visually-hidden">Cargando...</span>
     </div>
   </div>
-  <button type="button" class="btn btn-link address-search__icon p-0 text-decoration-none" js-address-lookup-btn>
+  <button type="button" class="btn btn-link address-search__icon p-0 text-decoration-none" aria-label="Buscar" js-address-lookup-btn>
     <arbolado-icon name="search"></arbolado-icon>
   </button>
-  <input type="text" class="form-control address-search__input" value="" placeholder="Buscá un lugar" js-address-lookup-input>
+  <!-- Labelled with aria-label: there are two lookups on the page, so ids would clash -->
+  <input type="text" class="form-control address-search__input" value="" placeholder="Buscá un lugar" aria-label="Buscá un lugar" js-address-lookup-input>
 </div>
+<!-- Announces the search result. "Nothing found" is shown, the number of results only read out -->
+<p class="form-text address-search__status mb-0" role="status" js-address-lookup-status></p>
 <ol class="address-search__list list-unstyled mt-1 d-none position-absolute w-100" js-address-lookup-results>
   <template js-template="address-lookup-item">
     <li class="address-search__item">

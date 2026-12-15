@@ -1,0 +1,15 @@
+<p id="tree-list-summary" js-tree-list-summary></p>
+<ul class="tree-list list-unstyled mb-0" js-tree-list-items></ul>
+<template js-template="tree-list-item">
+  <li>
+    <button type="button" class="tree-list__btn" js-tree-list-item-btn>
+      <span>
+        <em js-tree-list-scientific-name></em>
+        <span js-tree-list-common-name></span>
+      </span>
+      <!-- The separator keeps the button's name from running the name and the distance together -->
+      <span class="visually-hidden">, </span>
+      <span class="tree-list__position" js-tree-list-position></span>
+    </button>
+  </li>
+</template>

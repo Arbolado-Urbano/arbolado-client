@@ -77,7 +77,7 @@ const mockTrees = (trees: Record<string, unknown>) => mockFetch({
  * @return The drawer.
  */
 const render = () => {
-  document.body.insertAdjacentHTML('beforeend', '<arbolado-tree-drawer></arbolado-tree-drawer>')
+  document.body.insertAdjacentHTML('beforeend', '<arbolado-tree-drawer tabindex="-1"></arbolado-tree-drawer>')
   return document.querySelector('arbolado-tree-drawer') as TreeDrawer
 }
 
@@ -335,6 +335,29 @@ describe('TreeDrawer', () => {
       // With no previous URL, closing goes to the home page
       drawer.querySelector<HTMLButtonElement>('[js-close]')!.click()
       expect(location.pathname).toBe('/')
+    })
+
+    it('moves the focus into the drawer, and back where it was when it closes', async () => {
+      mockTrees({ 1: makeTree() })
+      document.body.insertAdjacentHTML('beforeend', '<button type="button" js-opener>Abrir</button>')
+      const opener = document.querySelector<HTMLButtonElement>('[js-opener]')!
+      const drawer = render()
+      opener.focus()
+      await drawer.displayTree('1')
+      expect(document.activeElement).toBe(drawer)
+
+      drawer.querySelector<HTMLButtonElement>('[js-close]')!.focus()
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
+      expect(document.activeElement).toBe(opener)
+    })
+
+    it('keeps the focus inside while open', async () => {
+      mockTrees({ 1: makeTree() })
+      document.body.insertAdjacentHTML('beforeend', '<button type="button" js-outside>Fuera</button>')
+      const drawer = render()
+      await drawer.displayTree('1')
+      document.querySelector<HTMLButtonElement>('[js-outside]')!.focus()
+      expect(document.activeElement).toBe(drawer)
     })
 
     it('closes when navigating back to a page without a tree', async () => {

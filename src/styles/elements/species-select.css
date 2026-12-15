@@ -42,7 +42,7 @@
 
   &.active {
     background-color: var(--color-primary);
-    color: #fff;
+    color: #000;
   }
 }
 

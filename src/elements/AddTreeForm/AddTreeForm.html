@@ -58,7 +58,7 @@
                     El email ingresado pertenece a una fuente censista. Para cargar árboles ingresá tu código.
                   </div>
                   <div class="mb-3">
-                    <label for="form-email" class="form-label">Código (requerido)</label>
+                    <label for="form-code" class="form-label">Código (requerido)</label>
                     <input name="code" type="text" class="form-control" id="form-code" js-input="code" aria-describedby="form-code-help">
                     <div class="invalid-feedback">
                       Por favor ingresá un código válido.
@@ -133,9 +133,9 @@
               <div class="d-flex flex-wrap gap-2">
                 <!-- Some Android versions don't offer the camera on multiple image inputs, so a separate capture input is provided on touch devices -->
                 <label for="form-images-camera" class="btn btn-primary add-tree-form__camera-btn"><arbolado-icon name="camera"></arbolado-icon> Tomar foto</label>
-                <input class="d-none" type="file" id="form-images-camera" js-input="images-camera" accept="image/*" capture="environment" autocomplete="off">
+                <input class="visually-hidden" type="file" id="form-images-camera" js-input="images-camera" accept="image/*" capture="environment" autocomplete="off">
                 <label for="form-images" class="btn btn-primary"><arbolado-icon name="images"></arbolado-icon> Elegir fotos</label>
-                <input class="d-none" type="file" id="form-images" name="images[]" js-input="images[]" accept="image/*" multiple autocomplete="off">
+                <input class="visually-hidden" type="file" id="form-images" name="images[]" js-input="images[]" accept="image/*" multiple autocomplete="off">
               </div>
             </div>
           </form>
@@ -184,10 +184,10 @@
                     </ul>
                     <div class="d-flex flex-wrap gap-2">
                       <!-- Some Android versions don't offer the camera on multiple image inputs, so a separate capture input is provided on touch devices -->
-                      <label for="form-species-images-camera" class="btn btn-primary add-tree-form__camera-btn" aria-describedby="form-species-images-help" js-species-image-btn><arbolado-icon name="camera"></arbolado-icon> Tomar foto</label>
-                      <input class="d-none" type="file" id="form-species-images-camera" js-input="species-images-camera" accept="image/*" capture="environment" autocomplete="off">
-                      <label for="form-species-images" class="btn btn-primary" aria-describedby="form-species-images-help" js-species-image-btn><arbolado-icon name="images"></arbolado-icon> Elegir fotos</label>
-                      <input class="d-none" type="file" id="form-species-images" name="species-images[]" js-input="species-images[]" accept="image/*" multiple autocomplete="off">
+                      <label for="form-species-images-camera" class="btn btn-primary add-tree-form__camera-btn" js-species-image-btn><arbolado-icon name="camera"></arbolado-icon> Tomar foto</label>
+                      <input class="visually-hidden" type="file" id="form-species-images-camera" aria-describedby="form-species-images-help" js-input="species-images-camera" accept="image/*" capture="environment" autocomplete="off">
+                      <label for="form-species-images" class="btn btn-primary" js-species-image-btn><arbolado-icon name="images"></arbolado-icon> Elegir fotos</label>
+                      <input class="visually-hidden" type="file" id="form-species-images" aria-describedby="form-species-images-help" name="species-images[]" js-input="species-images[]" accept="image/*" multiple autocomplete="off">
                     </div>
                   </div>
                   <div class="container">
@@ -202,9 +202,7 @@
                       </div>
                     </div>
                   </div>
-                  <div js-auto-species-error class="invalid-feedback">
-                    No se pudo identificar la especie de forma automática. Intentá nuevamente con otras fotos o seleccioná la especie de forma manual.
-                  </div>
+                  <div js-auto-species-error class="invalid-feedback" role="alert"></div>
                 </div>
               </div>
             </arbolado-tab-group>

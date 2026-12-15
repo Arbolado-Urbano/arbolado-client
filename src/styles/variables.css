@@ -4,6 +4,9 @@
   --color-primary: #5cba9d;
   /* Links on hover */
   --color-primary-dark: color-mix(in srgb, var(--color-primary), black 20%);
+  /* Text in the primary color (links, outline buttons, tabs): the primary color itself is too light for text on white (2.3:1), this one passes (5.8:1) */
+  --color-primary-strong: color-mix(in srgb, var(--color-primary), black 40%);
+  --color-primary-strong-hover: color-mix(in srgb, var(--color-primary), black 55%);
   /* Text, backgrounds and borders that go with the primary color */
   --color-primary-text: color-mix(in srgb, var(--color-primary), black 60%);
   --color-primary-subtle: color-mix(in srgb, var(--color-primary), white 80%);
@@ -27,7 +30,8 @@
   --radius-sm: .25rem;
   --radius-lg: .5rem;
 
-  /* Focused buttons and inputs */
-  --focus-border: var(--color-primary-border);
-  --focus-ring: 0 0 0 .25rem rgb(from var(--color-primary) r g b / .25);
+  /* Focused buttons and inputs: a white gap and a dark ring, visible on light and dark backgrounds (WCAG 1.4.11 needs 3:1) */
+  --color-focus: var(--color-primary-strong);
+  --focus-border: var(--color-focus);
+  --focus-ring: 0 0 0 .125rem var(--color-bg), 0 0 0 .3125rem var(--color-focus);
 }

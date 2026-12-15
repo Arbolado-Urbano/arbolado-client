@@ -16,6 +16,11 @@
   top: 0;
 }
 
+/* Takes no space while there's nothing to say. Not hidden: screen readers may miss what's later said in a hidden live region */
+.address-search__status:empty {
+  margin-top: 0;
+}
+
 .address-search__list {
   background-color: #fff;
   max-width: 100%;

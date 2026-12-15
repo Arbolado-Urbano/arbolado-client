@@ -91,6 +91,10 @@ export default class GeoInput extends HTMLElement {
     // Layer switcher
     this.map.addControl(new MapLayerSwitcher('streets'), 'bottom-right')
 
+    // Overlay buttons, as a control so Mapbox stacks them above its logo instead of covering it
+    const overlay = this.querySelector('[js-overlay]') as HTMLElement
+    this.map.addControl({ onAdd: () => overlay, onRemove: () => overlay.remove() }, 'bottom-left')
+
     // The map is created while hidden (in a closed modal, in a hidden form step), when its container has no size, so
     // Mapbox falls back to a 400x300 canvas. It only tracks window resizes on its own: watch the container instead
     this.resizeObserver = new ResizeObserver(() => this.map.resize())

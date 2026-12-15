@@ -177,7 +177,7 @@ textarea.form-control {
   border-color: var(--color-success);
 
   &:focus {
-    box-shadow: 0 0 0 .25rem rgb(from var(--color-success) r g b / .25);
+    box-shadow: 0 0 0 .125rem var(--color-bg), 0 0 0 .3125rem var(--color-success);
   }
 }
 
@@ -189,7 +189,7 @@ textarea.form-control {
   }
 
   &:focus {
-    box-shadow: 0 0 0 .25rem rgb(from var(--color-success) r g b / .25);
+    box-shadow: 0 0 0 .125rem var(--color-bg), 0 0 0 .3125rem var(--color-success);
   }
 
   & ~ .form-check-label {
@@ -203,7 +203,7 @@ textarea.form-control {
 
   &:focus {
     border-color: var(--color-danger);
-    box-shadow: 0 0 0 .25rem rgb(from var(--color-danger) r g b / .25);
+    box-shadow: 0 0 0 .125rem var(--color-bg), 0 0 0 .3125rem var(--color-danger);
   }
 }
 
@@ -215,7 +215,7 @@ textarea.form-control {
   }
 
   &:focus {
-    box-shadow: 0 0 0 .25rem rgb(from var(--color-danger) r g b / .25);
+    box-shadow: 0 0 0 .125rem var(--color-bg), 0 0 0 .3125rem var(--color-danger);
   }
 
   & ~ .form-check-label {

@@ -48,7 +48,10 @@ export default class TreeModal extends HTMLElement {
     [35, 'Riesgo de caída (25º a 35º)'],
     [Infinity, 'Muy riesgoso (más de 35º)'],
   ]
+  /** Whether the drawer is open. */
   private open: boolean = false
+  /** Element focused before the drawer opened, focused again when it closes. */
+  private returnFocus: HTMLElement | null = null
   /** Base Street View embed URL, with the API key. */
   private streetViewUrl: string
   /** Close button. */
@@ -128,10 +131,22 @@ export default class TreeModal extends HTMLElement {
     }
   }
 
+  /**
+   * Closes the drawer and gives the focus back to where it was before opening it.
+   *
+   * @param updateURL - Whether to go back to the URL from before opening the drawer.
+   */
   private close(updateURL: boolean = true) {
+    // Marked closed first, so moving the focus out isn't undone by handleFocusOut
+    this.open = false
+    // Closed, it's hidden: if the focus is inside, it would be lost
+    if (this.hasFocus(true)) {
+      if (this.returnFocus?.isConnected) this.returnFocus.focus()
+      else (document.activeElement as HTMLElement | null)?.blur()
+    }
+    this.returnFocus = null
     this.classList.remove('show')
     window.Arbolado.callOnEscRemove(this.close)
-    this.open = false
     window.Arbolado.toggleOverlay(false)
     if (updateURL) {
       if (this.previousUrl) window.Arbolado.pushHistory(this.previousUrl)
@@ -295,7 +310,12 @@ export default class TreeModal extends HTMLElement {
       // Open the drawer. If it's already open (another tree was clicked), keep the Esc handler and the URL to restore on close
       const wasOpen = this.open
       this.classList.add('show')
-      if (!wasOpen) window.Arbolado.callOnEscPush(this.close)
+      if (!wasOpen) {
+        window.Arbolado.callOnEscPush(this.close)
+        // Move the focus into the drawer, so keyboard and screen reader users get to the tree
+        this.returnFocus = document.activeElement instanceof HTMLElement && document.activeElement !== document.body ? document.activeElement : null
+        this.focus()
+      }
       window.Arbolado.toggleOverlay(true)
       this.open = true
 
@@ -311,16 +331,30 @@ export default class TreeModal extends HTMLElement {
     }
   }
 
+  /**
+   * Whether the drawer has the focus.
+   *
+   * @param within - Whether to also count focus on an element inside it.
+   * @return Whether it has the focus.
+   */
   private hasFocus(within: boolean = false) {
     if (within) return this.matches(':focus, :focus-within')
     else return this.matches(':focus')
   }
 
+  /**
+   * Keeps the focus inside the open drawer, which is modal: tabbing past its last element goes back to its start.
+   */
   private handleFocusOut() {
     if (!this.open) return
     if (!this.hasFocus(true)) this.focus()
   }
 
+  /**
+   * Keeps Shift+Tab from leaving the open drawer from its start.
+   *
+   * @param event - The key press.
+   */
   private handleKeyDown(event: KeyboardEvent) {
     if (!this.open) return
     if (((event.shiftKey) && (event.key === 'Tab')) && (this.hasFocus())) event.preventDefault()

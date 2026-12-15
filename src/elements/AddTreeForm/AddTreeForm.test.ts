@@ -249,6 +249,28 @@ describe('AddTreeForm', () => {
       expect($(form, '[js-step="id"]').classList).toContain('was-validated')
     })
 
+    it('marks the invalid fields, links their errors and focuses the first one', async () => {
+      const { form } = await render()
+      await next(form)
+      const email = $(form, '[name="email"]')
+      const name = $(form, '[name="name"]')
+      expect(document.activeElement).toBe(email)
+      expect(email.getAttribute('aria-invalid')).toBe('true')
+      const error = form.querySelector(`#${email.getAttribute('aria-describedby')}`)!
+      expect(error.textContent).toContain('Por favor ingresá tu email.')
+      expect(name.getAttribute('aria-invalid')).toBe('true')
+      // The help text stays in the description
+      expect(name.getAttribute('aria-describedby')).toMatch(/^form-name-help add-tree-error-\d+$/)
+      expect($(form, '[name="website"]').hasAttribute('aria-invalid')).toBe(false)
+
+      type(form, 'email', 'ana@example.com')
+      email.dispatchEvent(new Event('input', { bubbles: true }))
+      await settle()
+      expect(email.hasAttribute('aria-invalid')).toBe(false)
+      expect(email.hasAttribute('aria-describedby')).toBe(false)
+      expect(name.getAttribute('aria-invalid')).toBe('true')
+    })
+
     it('moves on to the location, centered on Buenos Aires', async () => {
       const { form, geoInput } = await render()
       await fillContributor(form)
@@ -414,6 +436,9 @@ describe('AddTreeForm', () => {
       await next(rendered.form)
       expect(currentStep(rendered.form)).toBe('species')
       expect($(rendered.form, 'arbolado-species-select').classList).toContain('is-invalid')
+      const button = $<HTMLButtonElement>(rendered.form, '[js-species-select-btn]')
+      expect(document.activeElement).toBe(button)
+      expect(button.getAttribute('aria-invalid')).toBe('true')
     })
 
     it('asks for the name when the species is not in the list', async () => {
@@ -449,8 +474,19 @@ describe('AddTreeForm', () => {
         const { form } = await openAuto()
         const fetchMock = mockFetch({})
         await click(form, '[js-identify-btn]')
-        expect($(form, '[js-input="species-images[]"]').classList).toContain('is-invalid')
+        const imagesInput = $(form, '[js-input="species-images[]"]')
+        expect(imagesInput.classList).toContain('is-invalid')
         expect(fetchMock).not.toHaveBeenCalled()
+        // The error is shown, and the focus goes to the photos input, which it describes
+        expect($(form, '[js-auto-species-input]').classList).toContain('is-invalid')
+        expect(document.activeElement).toBe(imagesInput)
+        expect(imagesInput.getAttribute('aria-invalid')).toBe('true')
+
+        // With photos, the error moves to the "identify" button
+        selectFiles(imagesInput)
+        await settle()
+        expect(imagesInput.hasAttribute('aria-invalid')).toBe(false)
+        expect($(form, '[js-identify-btn]').getAttribute('aria-invalid')).toBe('true')
       })
 
       it('identifies the species from the photos', async () => {

@@ -14,7 +14,7 @@
 .nav-link {
   background: none;
   border: 0;
-  color: var(--color-primary);
+  color: var(--color-primary-strong);
   display: block;
   padding: .5rem 1rem;
   text-decoration: none;
@@ -22,7 +22,7 @@
 
   &:hover,
   &:focus {
-    color: var(--color-primary-dark);
+    color: var(--color-primary-strong-hover);
   }
 
   &:focus-visible {
@@ -88,7 +88,7 @@
 }
 
 .navbar-brand {
-  color: var(--color-primary);
+  color: var(--color-primary-strong);
   font-size: 1.25rem;
   margin-right: 1rem;
   padding-bottom: .3125rem;
@@ -96,7 +96,7 @@
   white-space: nowrap;
 
   &:hover {
-    color: hsl(from var(--color-primary) h s calc(l - 10));
+    color: var(--color-primary-strong-hover);
   }
 
   img {
@@ -114,8 +114,8 @@
   padding: .25rem .75rem;
   transition: box-shadow .15s ease-in-out;
 
-  &:focus {
-    box-shadow: 0 0 0 .25rem;
+  &:focus-visible {
+    box-shadow: var(--focus-ring);
     outline: 0;
   }
 

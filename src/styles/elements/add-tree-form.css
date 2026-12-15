@@ -7,6 +7,13 @@
   }
 }
 
+/* Its file input (visually hidden, but focusable) goes with it, so keyboard users don't land on a hidden button */
+.add-tree-form__camera-btn + input {
+  @media not (pointer: coarse) {
+    display: none;
+  }
+}
+
 /* Preview of a chosen photo */
 .add-tree-form__thumbnail {
   background-color: var(--color-bg);

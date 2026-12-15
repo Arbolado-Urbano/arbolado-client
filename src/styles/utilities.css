@@ -217,7 +217,7 @@
 }
 
 .text-primary {
-  color: var(--color-primary);
+  color: var(--color-primary-strong);
 }
 
 .text-danger {

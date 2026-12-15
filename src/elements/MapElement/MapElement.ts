@@ -1,8 +1,11 @@
 import { GeoJSONSource, LngLatBounds, LngLatLike, Map, NavigationControl } from "mapbox-gl"
 
 import GeoBtn from "../GeoBtn/GeoBtn"
+import { nearbyTrees } from "../../nearbyTrees"
 
 import { MapLayerSwitcher } from "../MapLayerSwitcher/MapLayerSwitcher"
+
+import { type GeoJSONTrees } from "../../types/Tree"
 
 export const styles = {
   streets: "mapbox://styles/mapbox/light-v11",
@@ -25,6 +28,8 @@ export default class MapElement extends HTMLElement {
   private zoomOnResults: boolean = true
   /** The map. */
   private map!: Map
+  /** Trees shown on the map, matching the current filters. */
+  private trees: GeoJSONTrees["features"] = []
   /** Whether the element has been set up: connectedCallback runs again every time it's moved. */
   private initialized = false
 
@@ -120,6 +125,20 @@ export default class MapElement extends HTMLElement {
   }
 
   /**
+   * Finds the trees in the visible area, the closest to the center first.
+   *
+   * @param limit - How many trees to return at most.
+   * @return The closest trees, up to the limit, and how many trees are in the area in total.
+   */
+  visibleTrees = (limit: number) => {
+    const bounds = this.map.getBounds()
+    if (!bounds) return { trees: [], total: 0 }
+    const { lng, lat } = this.map.getCenter()
+    const area = { west: bounds.getWest(), south: bounds.getSouth(), east: bounds.getEast(), north: bounds.getNorth() }
+    return nearbyTrees(this.trees, area, { lng, lat }, limit)
+  }
+
+  /**
    * Loads the trees matching the current filters, showing the loader until they're rendered.
    *
    * @param reCenter - Whether to fit the map to the results.
@@ -134,6 +153,7 @@ export default class MapElement extends HTMLElement {
    */
   private showTrees = async (reCenter: boolean = true) => {
     const trees = await window.Arbolado.dataSource.loadTrees(this.map, SOURCE_ID, CLUSTER_MAX_ZOOM)
+    this.trees = trees.features
     if (reCenter) {
       this.map.once("idle", () => this.zoomToFilteredResults(trees.features))
     }

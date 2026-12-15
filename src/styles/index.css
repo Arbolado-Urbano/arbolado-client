@@ -37,5 +37,6 @@
 @import './elements/modal.css' layer(components);
 @import './elements/species-select.css' layer(components);
 @import './elements/tree-drawer.css' layer(components);
+@import './elements/tree-list.css' layer(components);
 
 @import './utilities.css' layer(utilities);

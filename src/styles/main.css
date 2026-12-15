@@ -11,11 +11,13 @@ body {
   position: relative;
 }
 
-/* Buttons and search over the map's top right corner */
+/* Buttons and search over the map's top right corner, stacked with even gaps */
 .floating-content {
+  display: flex;
+  flex-direction: column;
+  gap: .5rem;
   position: absolute;
   right: 10px;
-  text-align: right;
   top: 10px;
   width: 310px;
   z-index: 1;

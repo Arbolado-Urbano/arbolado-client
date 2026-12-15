@@ -18,9 +18,21 @@ export type Step = { label: StepLabel, index: number }
 
 declare type ImageType = 'leaf' | 'flower' | 'fruit' | 'bark' | 'auto'
 
+/** A field of a step, as marked for assistive technology when the step is validated. */
+type Field = {
+  /** Whether the field's value is invalid. */
+  invalid: boolean
+  /** Element that gets the focus, `aria-invalid` and the error message as description. */
+  target: HTMLElement
+  /** The field's error message, if it has one. */
+  feedback?: HTMLElement | null
+}
+
 /** Multi-step form for adding a tree, shown in a modal. */
 export default class AddTreeForm extends HTMLElement {
   private static readonly defaultMapCenter = { lat: -34.618, lng: -58.44 } // BsAs
+  /** Error shown when the species could not be identified automatically. */
+  private static readonly autoSpeciesErrorText = 'No se pudo identificar la especie de forma automática. Intentá nuevamente con otras fotos o seleccioná la especie de forma manual.'
   private step: Step = { index: 0, label: 'id' }
   /** Form for each step. */
   private steps!: Record<StepLabel, HTMLFormElement>
@@ -148,6 +160,8 @@ export default class AddTreeForm extends HTMLElement {
       species: this.querySelector('[js-step=species]') as HTMLFormElement,
     }
     this.progress = { wrapper: this.querySelector('[js-progress]') as HTMLElement, bar: this.querySelector('[js-progress-bar]') as HTMLElement }
+    // Error messages get an id, so fields can point to them with aria-describedby
+    this.querySelectorAll('.invalid-feedback:not([id])').forEach((feedback, index) => { feedback.id = `add-tree-error-${index}` })
     this.personalDataTabGroup = this.querySelector('[js-tabgroup=personal-data]') as TabGroup
     this.modal = this.querySelector('[js-modal]') as HTMLElement
 
@@ -197,6 +211,19 @@ export default class AddTreeForm extends HTMLElement {
     this.imagesCameraInput.addEventListener('change', () => this.processImages(this.imagesCameraInput))
 
     this.submitBtn.addEventListener('click', () => this.submit())
+
+    // Once a step was validated, keep its fields' aria-invalid in step with what's shown while they're corrected.
+    // Deferred: the custom inputs' own listeners, which clear their .is-invalid, may run after this one
+    const refreshInvalid = () => queueMicrotask(() => {
+      const stepForm = this.steps[this.step.label]
+      if (stepForm.classList.contains('was-validated')) this.markFields(stepForm)
+    })
+    for (const stepForm of Object.values(this.steps)) {
+      stepForm.addEventListener('input', refreshInvalid)
+      stepForm.addEventListener('change', refreshInvalid)
+    }
+    this.geoInput.addEventListener('change', refreshInvalid)
+    this.speciesSelect.addEventListener('arbolado:species/change', refreshInvalid)
 
     this.modal.addEventListener('arbolado:modal/open', async () => {
       if (this.step.index === 0) await this.goToFirstStep()
@@ -315,6 +342,8 @@ export default class AddTreeForm extends HTMLElement {
             } else {
               window.Arbolado.alert('danger', 'Código inválido. Verifícalo o solicita asistencia.')
               this.codeInput.classList.add('is-invalid')
+              this.markFields(this.steps.id)
+              this.codeInput.focus()
             }
             return
           }
@@ -378,7 +407,89 @@ export default class AddTreeForm extends HTMLElement {
     this.progress.bar.style.width = `${currentProgress}%`
   }
 
+  /**
+   * Validates the current step, marks its fields for assistive technology and focuses the first invalid one.
+   *
+   * @return Whether the step is valid.
+   */
   private isValidCurrentStep() {
+    const stepForm = this.steps[STEP_LABELS[this.step.index]]
+    const valid = this.checkCurrentStep()
+    const invalid = this.markFields(stepForm)
+    // Focusing it reads out its error message, the field's description
+    if (!valid) invalid[0]?.focus()
+    return valid
+  }
+
+  /**
+   * Fields of a step, with whether they're invalid. The custom inputs are represented by their focusable part.
+   *
+   * @param stepForm - The step's form.
+   * @return The fields, in document order.
+   */
+  private stepFields(stepForm: HTMLFormElement): Field[] {
+    const fields: Field[] = []
+    // Native fields. File inputs and disabled inputs are covered by the automatic species field below
+    const inputs = stepForm.querySelectorAll<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>('input, select, textarea')
+    for (const input of inputs) {
+      if (input.disabled || input.type === 'file' || input.closest('arbolado-geo-input, arbolado-species-select')) continue
+      fields.push({
+        invalid: !input.validity.valid || input.classList.contains('is-invalid'),
+        target: input,
+        feedback: input.parentElement?.querySelector<HTMLElement>(':scope > .invalid-feedback'),
+      })
+    }
+    // The identified species can't be typed: its error goes to the photos input, or to the "identify" button once there are photos
+    const autoInvalid = this.speciesAutoInput.classList.contains('is-invalid')
+    const identifyNext = !!this.selectedSpeciesImages.length || this.speciesImagesInput.disabled
+    const customFields: [HTMLElement, HTMLElement | null, boolean][] = [
+      [this.geoInput, this.geoInput.querySelector('[js-address-lookup-input]'), this.geoInput.classList.contains('is-invalid')],
+      [this.speciesSelect, this.speciesSelect.querySelector('[js-species-select-btn]'), this.speciesSelect.classList.contains('is-invalid')],
+      [this.speciesAutoInput, this.speciesImagesInput, autoInvalid && !identifyNext],
+      [this.speciesAutoInput, this.identifyBtn, autoInvalid && identifyNext],
+    ]
+    for (const [control, target, invalid] of customFields) {
+      if (!target || !stepForm.contains(control)) continue
+      fields.push({
+        invalid,
+        target,
+        feedback: control.parentElement?.querySelector<HTMLElement>(':scope > .invalid-feedback'),
+      })
+    }
+    return fields.sort((a, b) => a.target.compareDocumentPosition(b.target) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1)
+  }
+
+  /**
+   * Sets aria-invalid on a step's fields and links the invalid ones to their error message.
+   *
+   * @param stepForm - The step's form.
+   * @param clear - Whether to mark every field as valid, e.g. when the form is reset.
+   * @return The invalid fields' focus targets that are shown, in document order.
+   */
+  private markFields(stepForm: HTMLFormElement, clear: boolean = false) {
+    const invalidTargets: HTMLElement[] = []
+    for (const { invalid, target, feedback } of this.stepFields(stepForm)) {
+      const isInvalid = invalid && !clear
+      if (isInvalid) target.setAttribute('aria-invalid', 'true')
+      else target.removeAttribute('aria-invalid')
+      if (feedback) {
+        const describedBy = new Set(target.getAttribute('aria-describedby')?.split(' ').filter(Boolean))
+        if (isInvalid) describedBy.add(feedback.id)
+        else describedBy.delete(feedback.id)
+        if (describedBy.size) target.setAttribute('aria-describedby', [...describedBy].join(' '))
+        else target.removeAttribute('aria-describedby')
+      }
+      if (isInvalid && !target.closest('.d-none')) invalidTargets.push(target)
+    }
+    return invalidTargets
+  }
+
+  /**
+   * Validates the current step, showing the errors.
+   *
+   * @return Whether the step is valid.
+   */
+  private checkCurrentStep() {
     const stepForm = this.steps[STEP_LABELS[this.step.index]]
     stepForm.classList.add('was-validated')
     if (this.step.label === 'location') {
@@ -433,6 +544,7 @@ export default class AddTreeForm extends HTMLElement {
     this.setSpeciesImagesDisabled(false)
     STEP_LABELS.forEach((stepId, index) => {
       this.steps[stepId].classList.remove('was-validated')
+      this.markFields(this.steps[stepId], true)
       if (index === 0) { return }
       this.steps[stepId].reset()
     })
@@ -455,6 +567,8 @@ export default class AddTreeForm extends HTMLElement {
     input.value = ''
     if (this.selectedSpeciesImages.length >= 5) this.setSpeciesImagesDisabled(true)
     this.renderSpeciesImages()
+    // With photos, a pending "choose photos" error now belongs to the "identify" button
+    this.markFields(this.steps.species)
   }
 
   /** Enables or disables the species images buttons and inputs (used to enforce the max number of images) */
@@ -519,10 +633,16 @@ export default class AddTreeForm extends HTMLElement {
     }
   }
 
+  /**
+   * Identifies the species from the chosen photos with the API, showing an error if there are none or it fails.
+   */
   private async identifySpecies() {
     this.speciesAutoError.classList.remove('d-block')
     if (!this.selectedSpeciesImages.length) {
       this.speciesImagesInput.classList.add('is-invalid')
+      // Shows the "choose photos and press Identificar" message, and sends the focus to the photos
+      this.speciesAutoInput.classList.add('is-invalid')
+      this.markFields(this.steps.species)[0]?.focus()
       return
     }
     let token
@@ -548,12 +668,15 @@ export default class AddTreeForm extends HTMLElement {
         this.selectedSpecies = bestMatchSpecies.scientificNameWithoutAuthor
         this.speciesAutoInput.value = `${bestMatchSpecies?.scientificName} (${bestMatchSpecies?.commonNames.join(', ')})`
         this.speciesAutoInput.classList.remove('is-invalid')
+        this.markFields(this.steps.species)
       } else {
         throw new Error('No JSON response from PlantNet')
       }
     } catch (error) {
       console.error(error)
       this.speciesAutoError.classList.add('d-block')
+      // Set again so the live region announces it
+      this.speciesAutoError.textContent = AddTreeForm.autoSpeciesErrorText
     }
   }
 

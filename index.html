@@ -141,7 +141,7 @@
     </div>
 
     <div class="floating-content">
-      <div class="d-flex gap-1 mb-2">
+      <div class="d-flex gap-1">
         <button type="button" class="btn btn-secondary w-100" js-modal-open="add-tree">
           <arbolado-icon name="square-plus"></arbolado-icon>
           Agregar árbol
@@ -153,7 +153,14 @@
       </div>
 
       <arbolado-address-lookup class="address-search" js-address-lookup></arbolado-address-lookup>
-      <arbolado-geo-btn class="mt-2 d-block" js-map-geo-btn></arbolado-geo-btn>
+      <div class="d-flex justify-content-end gap-1">
+        <!-- Shown once the map has loaded -->
+        <button type="button" class="btn btn-secondary d-none" js-modal-open="tree-list">
+          <arbolado-icon name="list"></arbolado-icon>
+          Lista de árboles
+        </button>
+        <arbolado-geo-btn js-map-geo-btn></arbolado-geo-btn>
+      </div>
     </div>
   </main>
 
@@ -185,11 +192,35 @@
     </dialog>
   </arbolado-modal>
 
+  <!-- Trees in view, for opening them without the map -->
+  <arbolado-modal js-modal="tree-list">
+    <dialog class="modal fade" tabindex="-1" aria-labelledby="tree-list-title" aria-describedby="tree-list-summary" js-dialog>
+      <div class="modal-dialog">
+        <div class="modal-content" js-modal-content>
+          <div class="modal-header">
+            <h4 id="tree-list-title">
+              Árboles en esta zona
+            </h4>
+            <button type="button" class="btn-close" js-modal-close aria-label="Cerrar"><arbolado-icon name="x"></arbolado-icon></button>
+          </div>
+          <div class="modal-body">
+            <arbolado-tree-list js-tree-list></arbolado-tree-list>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-outline-dark" js-modal-close>
+              Cerrar
+            </button>
+          </div>
+        </div>
+      </div>
+    </dialog>
+  </arbolado-modal>
+
   <!-- Loading indicator -->
   <arbolado-loader js-loader class="loader" aria-hidden="true"></arbolado-loader>
 
   <!-- Tree Drawer -->
-  <arbolado-tree-drawer class="p-4 tree-drawer" tabindex="-1" role="alert" js-tree-drawer></arbolado-tree-drawer>
+  <arbolado-tree-drawer class="p-4 tree-drawer" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="tree-drawer-title" js-tree-drawer></arbolado-tree-drawer>
 
   <!-- Overlay used only by the tree drawer for now -->
   <div class="overlay" js-overlay></div>
@@ -361,6 +392,7 @@
             <ul>
               <li>Hacer click en el mapa para colocar una marca <arbolado-icon name="map-pin"></arbolado-icon> y buscar por zona</li>
               <li>Hacer click en el botón de filtros <arbolado-icon name="sliders-horizontal"></arbolado-icon> para seleccionar una especie</li>
+              <li>Abrir la lista de árboles <arbolado-icon name="list"></arbolado-icon> para elegir uno de los árboles que se ven en el mapa</li>
             </ul>
             <p>
               Si tienes consultas, sugerencias o deseas colaborar con nosotros, puedes escribirnos a

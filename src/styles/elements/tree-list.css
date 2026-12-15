@@ -1,0 +1,34 @@
+/* One button per tree, full width, separated by lines */
+.tree-list {
+  border-top: 1px solid var(--color-border);
+}
+
+.tree-list__btn {
+  background-color: transparent;
+  border: 0;
+  border-bottom: 1px solid var(--color-border);
+  color: var(--color-text);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 .5rem;
+  justify-content: space-between;
+  padding: .5rem .75rem;
+  text-align: left;
+  width: 100%;
+
+  &:hover {
+    background-color: var(--color-bg-light);
+  }
+
+  &:focus-visible {
+    border-radius: var(--radius);
+    box-shadow: var(--focus-ring);
+    outline: 0;
+    position: relative;
+  }
+}
+
+.tree-list__position {
+  color: var(--color-text-muted);
+  font-size: .875em;
+}

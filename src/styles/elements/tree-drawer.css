@@ -23,8 +23,18 @@
   }
 }
 
+/* Closed: hidden too, not just off screen, so its content isn't focusable or read. Visibility changes after the slide out */
 .tree-drawer:not(.show) {
   transform: translateX(-100%);
+  transition: transform .5s ease-in-out, visibility 0s .5s;
+  visibility: hidden;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tree-drawer,
+  .tree-drawer:not(.show) {
+    transition: none;
+  }
 }
 
 .tree-drawer__close {

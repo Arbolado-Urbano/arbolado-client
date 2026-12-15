@@ -26,6 +26,7 @@ const render = () => {
     button: element.querySelector('[js-address-lookup-btn]') as HTMLButtonElement,
     loading: element.querySelector('[js-address-lookup-loading]') as HTMLElement,
     results: element.querySelector('[js-address-lookup-results]') as HTMLElement,
+    status: element.querySelector('[js-address-lookup-status]') as HTMLElement,
     /** Result buttons currently listed. */
     items: () => [...element.querySelectorAll<HTMLButtonElement>('[js-address-lookup-item-btn]')],
   }
@@ -119,16 +120,34 @@ describe('AddressLookup', () => {
     expect(items()).toHaveLength(RESULTS.length)
   })
 
-  it('hides the list when nothing is found', async () => {
+  it('hides the list and says so when nothing is found', async () => {
     let response: unknown = RESULTS
     mockSearch(() => response)
-    const { button, results } = render()
+    const { button, results, status } = render()
     button.click()
     await settle()
     response = []
     button.click()
     await settle()
     expect(results.classList).toContain('d-none')
+    expect(status.textContent).toBe('No se encontraron lugares en la zona del mapa.')
+    expect(status.classList).not.toContain('visually-hidden')
+  })
+
+  it('announces the number of results without showing it', async () => {
+    mockSearch()
+    const { button, status } = render()
+    button.click()
+    await settle()
+    expect(status.getAttribute('role')).toBe('status')
+    expect(status.textContent).toBe('2 resultados')
+    expect(status.classList).toContain('visually-hidden')
+  })
+
+  it('names the search box and button', () => {
+    const { input, button } = render()
+    expect(input.getAttribute('aria-label')).toBe('Buscá un lugar')
+    expect(button.getAttribute('aria-label')).toBe('Buscar')
   })
 
   it('alerts when the search fails', async () => {
@@ -152,5 +171,6 @@ describe('AddressLookup', () => {
     expect(selected).toHaveBeenCalledExactlyOnceWith({ lat: -34.6063, lng: -58.4355 })
     expect(input.value).toBe('Parque Centenario, Caballito')
     expect(results.classList).toContain('d-none')
+    expect(document.activeElement).toBe(input)
   })
 })

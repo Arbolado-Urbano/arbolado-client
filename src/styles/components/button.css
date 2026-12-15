@@ -8,7 +8,6 @@
   --btn-hover-border: var(--btn-border);
   --btn-active-bg: var(--btn-hover-bg);
   --btn-active-border: var(--btn-hover-border);
-  --btn-focus-ring: rgb(from var(--btn-border) r g b / .5);
 
   background-color: var(--btn-bg);
   border: 1px solid var(--btn-border);
@@ -26,15 +25,18 @@
   user-select: none;
   vertical-align: middle;
 
+  /* A label for a visually hidden file input looks like a button, and shows the input's focus */
   &:hover,
-  &:focus-visible {
+  &:focus-visible,
+  &:has(+ input[type="file"]:focus-visible) {
     background-color: var(--btn-hover-bg);
     border-color: var(--btn-hover-border);
     color: var(--btn-hover-color);
   }
 
-  &:focus-visible {
-    box-shadow: 0 0 0 .25rem var(--btn-focus-ring);
+  &:focus-visible,
+  &:has(+ input[type="file"]:focus-visible) {
+    box-shadow: var(--focus-ring);
     outline: 0;
   }
 
@@ -66,7 +68,6 @@
   --btn-hover-bg: color-mix(in srgb, var(--color-primary), white 15%);
   --btn-hover-border: color-mix(in srgb, var(--color-primary), white 10%);
   --btn-active-bg: color-mix(in srgb, var(--color-primary), white 20%);
-  --btn-focus-ring: rgb(78 158 133 / .5);
 }
 
 .btn-secondary {
@@ -77,7 +78,6 @@
   --btn-hover-border: color-mix(in srgb, var(--color-secondary), black 20%);
   --btn-active-bg: color-mix(in srgb, var(--color-secondary), black 20%);
   --btn-active-border: color-mix(in srgb, var(--color-secondary), black 25%);
-  --btn-focus-ring: rgb(130 138 145 / .5);
 }
 
 .btn-danger {
@@ -88,11 +88,10 @@
   --btn-hover-border: color-mix(in srgb, var(--color-danger), black 20%);
   --btn-active-bg: color-mix(in srgb, var(--color-danger), black 20%);
   --btn-active-border: color-mix(in srgb, var(--color-danger), black 25%);
-  --btn-focus-ring: rgb(225 83 97 / .5);
 }
 
 .btn-outline-primary {
-  --btn-color: var(--color-primary);
+  --btn-color: var(--color-primary-strong);
   --btn-border: var(--color-primary);
   --btn-hover-color: #000;
   --btn-hover-bg: var(--color-primary);
@@ -107,9 +106,8 @@
 
 /* Looks like a link */
 .btn-link {
-  --btn-color: var(--color-primary);
-  --btn-hover-color: var(--color-primary-dark);
-  --btn-focus-ring: rgb(from var(--color-primary) r g b / .5);
+  --btn-color: var(--color-primary-strong);
+  --btn-hover-color: var(--color-primary-strong-hover);
 
   text-decoration: underline;
 }
@@ -151,7 +149,7 @@
     opacity: .75;
   }
 
-  &:focus {
+  &:focus-visible {
     box-shadow: var(--focus-ring);
     opacity: 1;
     outline: 0;
