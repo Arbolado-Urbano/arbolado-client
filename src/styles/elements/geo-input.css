@@ -25,10 +25,8 @@
   z-index: 999;
 }
 
+/* Covers only its container, not the viewport */
 .geo-input .loader {
-  align-items: center;
-  background-color: rgba(0, 0, 0, .5);
-  justify-content: center;
   position: absolute;
   inset: 0;
   z-index: 99999;

@@ -1,6 +1,8 @@
 .loader {
   align-items: center;
-  background-color: rgb(255 255 255 / .8);
+  /* Same backdrop as the modals */
+  backdrop-filter: blur(4px);
+  background-color: var(--color-backdrop);
   /* Undo the popover defaults (a centered box) */
   border: 0;
   height: auto;
@@ -21,10 +23,15 @@
   }
 }
 
+/* White with a dark halo: the backdrop lets the page or map show through, light or dark (satellite), and white alone isn't enough over light ones */
 .loader__spinner {
+  color: #fff;
+  filter: drop-shadow(0 0 2px rgb(9 9 11 / .6)) drop-shadow(0 0 .5rem rgb(9 9 11 / .5));
+}
+
+.loader__spinner.spinner-border {
   height: 32px;
   width: 32px;
-  color: var(--color-primary);
 
   @media (max-width: 575.98px) {
     height: 40px;
@@ -33,7 +40,8 @@
 }
 
 .loader__text {
-  color: var(--color-primary);
+  color: #fff;
+  text-shadow: 0 0 2px rgb(9 9 11 / .6), 0 0 .5rem rgb(9 9 11 / .5);
   font-size: 2rem;
   font-weight: 300;
 
