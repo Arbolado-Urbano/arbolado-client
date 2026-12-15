@@ -6,7 +6,7 @@ Frontend for Arbolado Urbano (collaborative map of urban trees). Talks to the se
 
 Vanilla TypeScript + Vite, no framework. Plain CSS, Mapbox GL. Node 26.
 
-Bootstrap is being removed. Its JS is no longer used, and its CSS still comes from `src/styles/bootstrap.scss`, the only Sass left: it and the `sass` package go away with Bootstrap.
+No CSS framework: the markup uses Bootstrap-like class names (`btn`, `form-control`, `d-none`, `mb-3`...), but they're our own CSS and only the ones in use exist. Check the stylesheets before using one.
 
 ## Commands
 
@@ -38,7 +38,7 @@ Bootstrap is being removed. Its JS is no longer used, and its CSS still comes fr
 - No semicolons, single quotes, 2-space indent.
 - JSDoc on every function, method, class, property and exported type/constant. Use `@param name - Description.` and `@return Description.` with no types (TS has them). Much existing code predates these rules: bring any code you touch up to these conventions.
 - Use `//` for all other comments, even multi-line ones. `/** */` is only for JSDoc.
-- Styles live in `src/styles/elements/<name>.css`, imported from `src/styles/index.css`, not next to the components. Use the custom properties in `src/styles/variables.css`, not Bootstrap's.
+- Styles live in `src/styles/`, imported from `src/styles/index.css` into cascade layers (`vendor, base, components, utilities`: later layers win whatever the specificity), not next to the components. Custom elements' styles go in `elements/<name>.css`, shared components (buttons, forms, modals...) in `components/`, single-purpose classes in `utilities.css`. Use the custom properties in `variables.css`.
 - Modals are `<arbolado-modal>` elements (`src/elements/Modal.ts`), opened by `[js-modal-open="<name>"]` buttons. They're modal dialogs (top layer, rest of the page inert): anything that must show over them is a `popover="manual"` shown after them (loader, alerts) or lives inside the dialog (captcha).
 
 ## Maintaining this file

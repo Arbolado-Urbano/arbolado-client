@@ -1,0 +1,175 @@
+/* Lists of links or buttons: the main menu and the tabs */
+.nav,
+.navbar-nav {
+  display: flex;
+  list-style: none;
+  margin-bottom: 0;
+  padding-left: 0;
+}
+
+.nav {
+  flex-wrap: wrap;
+}
+
+.nav-link {
+  background: none;
+  border: 0;
+  color: var(--color-primary);
+  display: block;
+  padding: .5rem 1rem;
+  text-decoration: none;
+  transition: color .15s ease-in-out, background-color .15s ease-in-out, border-color .15s ease-in-out;
+
+  &:hover,
+  &:focus {
+    color: var(--color-primary-dark);
+  }
+
+  &:focus-visible {
+    box-shadow: var(--focus-ring);
+    outline: 0;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
+}
+
+/* Tabs (TabGroup) */
+.nav-tabs {
+  border-bottom: 1px solid var(--color-border);
+
+  .nav-link {
+    border: 1px solid transparent;
+    border-top-left-radius: var(--radius);
+    border-top-right-radius: var(--radius);
+    margin-bottom: -1px;
+
+    &:hover,
+    &:focus {
+      border-color: var(--color-bg-disabled) var(--color-bg-disabled) var(--color-border);
+      isolation: isolate;
+    }
+
+    &.active {
+      background-color: var(--color-bg);
+      border-color: var(--color-border) var(--color-border) var(--color-bg);
+      color: #000;
+    }
+  }
+}
+
+/* Top bar. Below 992px its menu collapses behind a toggle button */
+.navbar {
+  align-items: center;
+  border-bottom: 1px solid var(--color-bg-disabled);
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  padding: .5rem 0;
+  position: relative;
+
+  > .container-fluid {
+    align-items: center;
+    display: flex;
+    flex-wrap: inherit;
+    justify-content: space-between;
+  }
+
+  @media (min-width: 992px) {
+    flex-wrap: nowrap;
+    justify-content: flex-start;
+  }
+}
+
+.main-title {
+  font-size: 1.5rem;
+  margin-bottom: 0;
+}
+
+.navbar-brand {
+  color: var(--color-primary);
+  font-size: 1.25rem;
+  margin-right: 1rem;
+  padding-bottom: .3125rem;
+  text-decoration: none;
+  white-space: nowrap;
+
+  &:hover {
+    color: hsl(from var(--color-primary) h s calc(l - 10));
+  }
+
+  img {
+    margin-right: 4px;
+  }
+}
+
+.navbar-toggler {
+  background-color: transparent;
+  border: 1px solid rgb(0 0 0 / .15);
+  border-radius: var(--radius);
+  color: rgb(0 0 0 / .65);
+  font-size: 1.25rem;
+  line-height: 1;
+  padding: .25rem .75rem;
+  transition: box-shadow .15s ease-in-out;
+
+  &:focus {
+    box-shadow: 0 0 0 .25rem;
+    outline: 0;
+  }
+
+  @media (min-width: 992px) {
+    display: none;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
+}
+
+.navbar-toggler-icon {
+  background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 30'%3e%3cpath stroke='rgba%2833, 37, 41, 0.75%29' stroke-linecap='round' stroke-miterlimit='10' stroke-width='2' d='M4 7h22M4 15h22M4 23h22'/%3e%3c/svg%3e");
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: 100%;
+  display: inline-block;
+  height: 1.5em;
+  vertical-align: middle;
+  width: 1.5em;
+}
+
+.navbar-collapse {
+  align-items: center;
+  flex-basis: 100%;
+  flex-grow: 1;
+
+  @media (min-width: 992px) {
+    display: flex;
+    flex-basis: auto;
+  }
+}
+
+.navbar-nav {
+  flex-direction: column;
+
+  .nav-link {
+    color: rgb(0 0 0 / .65);
+    font-size: 14px;
+    padding: .5rem 0;
+
+    &:hover,
+    &:focus {
+      color: rgb(0 0 0 / .8);
+    }
+  }
+
+  @media (min-width: 992px) {
+    flex-direction: row;
+
+    .nav-link {
+      padding-left: .5rem;
+      padding-right: .5rem;
+    }
+  }
+}

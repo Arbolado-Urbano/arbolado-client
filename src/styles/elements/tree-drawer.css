@@ -1,3 +1,4 @@
+/* Panel on the left, full width on small screens */
 .tree-drawer {
   background-color: #fff;
   display: block;
@@ -6,7 +7,20 @@
   overflow: auto;
   position: fixed;
   transition: transform .5s ease-in-out;
+  width: 100%;
   z-index: 9999;
+
+  @media (min-width: 992px) {
+    width: calc(100% * 7 / 12);
+  }
+
+  @media (min-width: 1200px) {
+    width: 50%;
+  }
+
+  @media (min-width: 1400px) {
+    width: calc(100% * 5 / 12);
+  }
 }
 
 .tree-drawer:not(.show) {
@@ -19,9 +33,17 @@
   top: 1rem;
 }
 
+/* The record source's links */
 .tree-drawer__link {
+  border-radius: var(--radius);
+  display: inline-block;
   font-size: 1.25rem;
+  font-weight: 700;
+  line-height: 1;
   min-width: 2.8125rem;
+  padding: .35em .65em;
+  text-align: center;
+  white-space: nowrap;
 }
 
 .tree-drawer__tree-code {

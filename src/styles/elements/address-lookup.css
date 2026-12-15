@@ -1,0 +1,31 @@
+.address-search__input-wrapper {
+  position: relative;
+}
+
+.address-search__input {
+  padding-right: 40px;
+}
+
+/* Search button, or spinner while searching, inside the input */
+.address-search__icon {
+  align-items: center;
+  bottom: 0;
+  display: flex;
+  position: absolute;
+  right: 12px;
+  top: 0;
+}
+
+.address-search__list {
+  background-color: #fff;
+  max-width: 100%;
+  width: 280px;
+}
+
+.address-search__item {
+  border-bottom: 1px solid var(--color-primary);
+}
+
+.address-search__item__btn {
+  color: #000;
+}

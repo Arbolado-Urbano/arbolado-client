@@ -1,25 +1,45 @@
+/*
+  Cascade layers, lowest priority first: a later layer wins over an earlier one whatever the selectors' specificity.
+  Third-party CSS, then defaults for plain elements, then components, then utilities (.d-none, .mb-3...)
+*/
+@layer vendor, base, components, utilities;
+
 /* Fontawesome */
-@import '@fortawesome/fontawesome-free/css/fontawesome.css';
-@import '@fortawesome/fontawesome-free/css/solid.css';
-@import '@fortawesome/fontawesome-free/css/brands.css';
+@import '@fortawesome/fontawesome-free/css/fontawesome.css' layer(vendor);
+@import '@fortawesome/fontawesome-free/css/solid.css' layer(vendor);
+@import '@fortawesome/fontawesome-free/css/brands.css' layer(vendor);
 
 /* Mapbox */
-@import 'mapbox-gl/dist/mapbox-gl.css';
+@import 'mapbox-gl/dist/mapbox-gl.css' layer(vendor);
 
 /* Variables */
 @import './variables.css';
 
-/* Main styles */
-@import './main.css';
+/* Plain elements and page layout */
+@import './base.css' layer(base);
+@import './main.css' layer(base);
+
+/* Generic components */
+@import './components/accordion.css' layer(components);
+@import './components/button.css' layer(components);
+@import './components/card.css' layer(components);
+@import './components/form.css' layer(components);
+@import './components/grid.css' layer(components);
+@import './components/nav.css' layer(components);
+@import './components/progress.css' layer(components);
+@import './components/spinner.css' layer(components);
 
 /* Custom elements */
-@import './elements/add-tree-form.css';
-@import './elements/alert.css';
-@import './elements/captcha.css';
-@import './elements/geo-input.css';
-@import './elements/img-crop.css';
-@import './elements/loader.css';
-@import './elements/map.css';
-@import './elements/modal.css';
-@import './elements/species-select.css';
-@import './elements/tree-drawer.css';
+@import './elements/add-tree-form.css' layer(components);
+@import './elements/address-lookup.css' layer(components);
+@import './elements/alert.css' layer(components);
+@import './elements/captcha.css' layer(components);
+@import './elements/geo-input.css' layer(components);
+@import './elements/img-crop.css' layer(components);
+@import './elements/loader.css' layer(components);
+@import './elements/map.css' layer(components);
+@import './elements/modal.css' layer(components);
+@import './elements/species-select.css' layer(components);
+@import './elements/tree-drawer.css' layer(components);
+
+@import './utilities.css' layer(utilities);

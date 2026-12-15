@@ -1,0 +1,54 @@
+/* Loading indicators: a spinning ring (.spinner-border) or a pulsing dot (.spinner-grow), in the text color */
+.spinner-border,
+.spinner-grow {
+  --spinner-size: 2rem;
+
+  animation: .75s linear infinite var(--spinner-animation);
+  border-radius: 50%;
+  display: inline-block;
+  flex-shrink: 0;
+  height: var(--spinner-size);
+  vertical-align: -.125em;
+  width: var(--spinner-size);
+
+  @media (prefers-reduced-motion: reduce) {
+    animation-duration: 1.5s;
+  }
+}
+
+.spinner-border {
+  --spinner-animation: spinner-border;
+
+  border: .25em solid currentcolor;
+  border-right-color: transparent;
+}
+
+.spinner-border-sm {
+  --spinner-size: 1rem;
+
+  border-width: .2em;
+}
+
+.spinner-grow {
+  --spinner-animation: spinner-grow;
+
+  background-color: currentcolor;
+  opacity: 0;
+}
+
+@keyframes spinner-border {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes spinner-grow {
+  0% {
+    transform: scale(0);
+  }
+
+  50% {
+    opacity: 1;
+    transform: none;
+  }
+}

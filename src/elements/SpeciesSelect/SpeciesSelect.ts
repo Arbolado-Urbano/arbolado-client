@@ -259,7 +259,6 @@ export default class SpeciesSelect extends HTMLElement {
     if (this.value) {
       this.btnElement.textContent = this.value.nombre_cientifico
       const commonName = document.createElement('small')
-      commonName.classList.add('muted-text')
       commonName.classList.add('ms-1')
       commonName.textContent = this.value.nombre_comun ?? this.value.nombre_cientifico
       this.btnElement.appendChild(commonName)

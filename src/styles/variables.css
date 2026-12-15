@@ -1,5 +1,33 @@
 :root {
+  --font-family: 'Raleway', sans-serif;
+
   --color-primary: #5cba9d;
+  /* Links on hover */
+  --color-primary-dark: color-mix(in srgb, var(--color-primary), black 20%);
+  /* Text, backgrounds and borders that go with the primary color */
+  --color-primary-text: color-mix(in srgb, var(--color-primary), black 60%);
+  --color-primary-subtle: color-mix(in srgb, var(--color-primary), white 80%);
+  --color-primary-border: color-mix(in srgb, var(--color-primary), white 50%);
+
+  --color-text: #212529;
+  --color-text-muted: rgb(33 37 41 / .75);
+  --color-bg: #fff;
+  --color-bg-light: #f8f9fa;
+  --color-bg-disabled: #e9ecef;
+  --color-border: #dee2e6;
+  --color-border-translucent: rgb(0 0 0 / .175);
+  --color-secondary: #6c757d;
+  --color-danger: #dc3545;
+  --color-success: #198754;
+  --color-info: #0dcaf0;
   /* Behind modals, over a blurred page */
   --color-backdrop: rgb(9 9 11 / .4);
+
+  --radius: .375rem;
+  --radius-sm: .25rem;
+  --radius-lg: .5rem;
+
+  /* Focused buttons and inputs */
+  --focus-border: var(--color-primary-border);
+  --focus-ring: 0 0 0 .25rem rgb(from var(--color-primary) r g b / .25);
 }

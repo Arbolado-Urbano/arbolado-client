@@ -1,0 +1,236 @@
+.form-label {
+  margin-bottom: .5rem;
+}
+
+/* Help text under a field */
+.form-text {
+  color: var(--color-text-muted);
+  font-size: 65%;
+  margin-top: .25rem;
+}
+
+/* Text inputs, and buttons that look like a select */
+.form-control,
+.form-select {
+  appearance: none;
+  background-clip: padding-box;
+  background-color: var(--color-bg);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  color: var(--color-text);
+  display: block;
+  font-size: 1rem;
+  font-weight: 400;
+  line-height: 1.5;
+  padding: .375rem .75rem;
+  transition: border-color .15s ease-in-out, box-shadow .15s ease-in-out;
+  width: 100%;
+
+  &:focus {
+    border-color: var(--focus-border);
+    box-shadow: var(--focus-ring);
+    outline: 0;
+  }
+
+  &:disabled {
+    background-color: var(--color-bg-disabled);
+  }
+
+  &::placeholder {
+    color: var(--color-text-muted);
+    opacity: 1;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
+}
+
+textarea.form-control {
+  min-height: calc(1.5em + .75rem + 2px);
+}
+
+/* With a down arrow on the right */
+.form-select {
+  background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3e%3cpath fill='none' stroke='%23343a40' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='m2 5 6 6 6-6'/%3e%3c/svg%3e");
+  background-position: right .75rem center;
+  background-repeat: no-repeat;
+  background-size: 16px 12px;
+  padding-right: 2.25rem;
+}
+
+/* Checkboxes, radios and switches, with their label to the right */
+.form-check {
+  display: block;
+  margin-bottom: .125rem;
+  min-height: 1.5rem;
+  padding-left: 1.5em;
+
+  .form-check-input {
+    float: left;
+    margin-left: -1.5em;
+  }
+}
+
+.form-check-inline {
+  display: inline-block;
+  margin-right: 1rem;
+}
+
+.form-check-input {
+  --check-image: none;
+
+  appearance: none;
+  background-color: var(--color-bg);
+  background-image: var(--check-image);
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: contain;
+  border: 1px solid var(--color-border);
+  flex-shrink: 0;
+  height: 1em;
+  margin-top: .25em;
+  print-color-adjust: exact;
+  vertical-align: top;
+  width: 1em;
+
+  &[type=checkbox] {
+    border-radius: .25em;
+  }
+
+  &[type=radio] {
+    border-radius: 50%;
+  }
+
+  &:active {
+    filter: brightness(90%);
+  }
+
+  &:focus {
+    border-color: var(--focus-border);
+    box-shadow: var(--focus-ring);
+    outline: 0;
+  }
+
+  &:checked {
+    background-color: var(--color-primary);
+    border-color: var(--color-primary);
+  }
+
+  &:checked[type=checkbox] {
+    --check-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3e%3cpath fill='none' stroke='%23fff' stroke-linecap='round' stroke-linejoin='round' stroke-width='3' d='m6 10 3 3 6-6'/%3e%3c/svg%3e");
+  }
+
+  &:checked[type=radio] {
+    --check-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='-4 -4 8 8'%3e%3ccircle r='2' fill='%23fff'/%3e%3c/svg%3e");
+  }
+}
+
+/* A checkbox drawn as a switch, its knob moving right when checked */
+.form-switch {
+  padding-left: 2.5em;
+
+  .form-check-input {
+    --check-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='-4 -4 8 8'%3e%3ccircle r='3' fill='rgba%280, 0, 0, 0.25%29'/%3e%3c/svg%3e");
+
+    background-position: left center;
+    border-radius: 2em;
+    margin-left: -2.5em;
+    transition: background-position .15s ease-in-out;
+    width: 2em;
+
+    &:focus {
+      --check-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='-4 -4 8 8'%3e%3ccircle r='3' fill='%23aedcce'/%3e%3c/svg%3e");
+    }
+
+    &:checked {
+      --check-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='-4 -4 8 8'%3e%3ccircle r='3' fill='%23fff'/%3e%3c/svg%3e");
+
+      background-position: right center;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      transition: none;
+    }
+  }
+}
+
+/*
+  Validation. Fields are marked once their form is validated (.was-validated), or one by one with .is-invalid.
+  The invalid rules use :is() to be as specific as the valid ones, and go after them: .is-invalid wins over :valid
+*/
+.invalid-feedback {
+  color: var(--color-danger);
+  display: none;
+  font-size: 65%;
+  margin-top: .25rem;
+  width: 100%;
+}
+
+.was-validated :invalid ~ .invalid-feedback,
+.is-invalid ~ .invalid-feedback {
+  display: block;
+}
+
+.was-validated .form-control:valid {
+  background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8'%3e%3cpath fill='%23198754' d='M2.3 6.73.6 4.53c-.4-1.04.46-1.4 1.1-.8l1.1 1.4 3.4-3.8c.6-.63 1.6-.27 1.2.7l-4 4.6c-.43.5-.8.4-1.1.1'/%3e%3c/svg%3e");
+  border-color: var(--color-success);
+
+  &:focus {
+    box-shadow: 0 0 0 .25rem rgb(from var(--color-success) r g b / .25);
+  }
+}
+
+.was-validated .form-check-input:valid {
+  border-color: var(--color-success);
+
+  &:checked {
+    background-color: var(--color-success);
+  }
+
+  &:focus {
+    box-shadow: 0 0 0 .25rem rgb(from var(--color-success) r g b / .25);
+  }
+
+  & ~ .form-check-label {
+    color: var(--color-success);
+  }
+}
+
+:is(.was-validated .form-control:invalid, .form-control.is-invalid) {
+  background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' width='12' height='12' fill='none' stroke='%23dc3545'%3e%3ccircle cx='6' cy='6' r='4.5'/%3e%3cpath stroke-linejoin='round' d='M5.8 3.6h.4L6 6.5z'/%3e%3ccircle cx='6' cy='8.2' r='.6' fill='%23dc3545' stroke='none'/%3e%3c/svg%3e");
+  border-color: var(--color-danger);
+
+  &:focus {
+    border-color: var(--color-danger);
+    box-shadow: 0 0 0 .25rem rgb(from var(--color-danger) r g b / .25);
+  }
+}
+
+:is(.was-validated .form-check-input:invalid, .form-check-input.is-invalid) {
+  border-color: var(--color-danger);
+
+  &:checked {
+    background-color: var(--color-danger);
+  }
+
+  &:focus {
+    box-shadow: 0 0 0 .25rem rgb(from var(--color-danger) r g b / .25);
+  }
+
+  & ~ .form-check-label {
+    color: var(--color-danger);
+  }
+}
+
+/* Room for the valid/invalid icon */
+:is(.was-validated .form-control:is(:valid, :invalid), .form-control.is-invalid) {
+  background-position: right calc(.375em + .1875rem) center;
+  background-repeat: no-repeat;
+  background-size: calc(.75em + .375rem) calc(.75em + .375rem);
+  padding-right: calc(1.5em + .75rem);
+}
+
+:is(.was-validated textarea.form-control:is(:valid, :invalid), textarea.form-control.is-invalid) {
+  background-position: top calc(.375em + .1875rem) right calc(.375em + .1875rem);
+}

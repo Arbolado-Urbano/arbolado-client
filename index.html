@@ -9,7 +9,6 @@
   <title>Arbolado Urbano</title>
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Raleway:300,400,500,700">
-  <link rel="stylesheet" href="/src/styles/bootstrap.scss">
   <link rel="stylesheet" href="/src/styles/index.css">
   <!-- Prefetch all map markers -->
   <link rel="prefetch" href="/imgs/markers/marker-default.png">
@@ -71,12 +70,12 @@
   <script type="module" src="/src/main.ts"></script>
 </head>
 
-<body class="d-flex flex-column">
+<body>
   <!-- Google Tag Manager (noscript) -->
   <noscript>
     <iframe src="https://www.googletagmanager.com/ns.html?id=GTM-T34XKKQ8" height="0" width="0" style="display:none;visibility:hidden"></iframe>
   </noscript>
-  <nav class="navbar navbar-expand-lg bg-light sticky-top">
+  <nav class="navbar bg-light sticky-top">
     <div class="container-fluid">
       <div class="navbar-header">
         <h1 class="main-title">
@@ -93,19 +92,19 @@
         <ul class="navbar-nav ms-auto my-2 my-lg-0">
           <li class="nav-item">
             <a class="nav-link" href="/notas" target="_blank">
-              <i class="fas fw fa-solid fa-file-pen"></i>
+              <i class="fas fa-solid fa-file-pen"></i>
               Notas
             </a>
           </li>
           <li class="nav-item">
             <button class="nav-link" type="button" js-modal-open="instructions">
-              <i class="fas fw fa-question-circle"></i>
+              <i class="fas fa-question-circle"></i>
               Ayuda
             </button>
           </li>
           <li class="nav-item">
             <button class="nav-link" type="button" js-modal-open="about">
-              <i class="fas fw fa-circle-info"></i>
+              <i class="fas fa-circle-info"></i>
               Proyecto
             </button>
           </li>
@@ -117,13 +116,13 @@
           </li>
           <li class="nav-item">
             <button class="nav-link" type="button" js-modal-open="follow">
-              <i class="fas fw fa-heart"></i>
+              <i class="fas fa-heart"></i>
               Seguinos
             </button>
           </li>
           <li class="nav-item">
             <button class="nav-link" type="button" js-modal-open="privacy">
-              <i class="fas fw fa-scroll"></i>
+              <i class="fas fa-scroll"></i>
               Privacidad
             </button>
           </li>
@@ -131,78 +130,66 @@
       </div>
     </div>
   </nav>
-  <div class="container-fluid h-100">
-    <div class="row h-100">
+  <main class="main">
 
-      <main class="p-0 position-relative">
+    <arbolado-map id="map" js-arbolado-map class="map-container" style="height: 100%;display: block;"></arbolado-map>
 
-        <arbolado-map id="map" js-arbolado-map class="map-container" style="height: 100%;display: block;"></arbolado-map>
-
-        <div class="loader">
-          <div class="spinner-grow absolute" style="width: 3rem; height: 3rem;" role="status">
-            <span class="visually-hidden">Loading...</span>
-          </div>
-        </div>
-
-        <div class="floating-content">
-          <div class="d-flex gap-1 mb-2">
-            <button type="button" class="btn btn-secondary w-100" js-modal-open="add-tree">
-              <i class="fa-solid fa-plus-square"></i>
-              Agregar árbol
-            </button>
-            <button id="filters-menu-btn" type="button" class="btn btn-secondary w-100" js-modal-open="filters">
-              <i class="fas fa-sliders"></i>
-              Filtros
-            </button>
-          </div>
-
-          <arbolado-address-lookup class="address-search" js-address-lookup></arbolado-address-lookup>
-          <arbolado-geo-btn class="mt-2 d-block" js-map-geo-btn></arbolado-geo-btn>
-        </div>
-      </main>
-
-      <arbolado-modal js-modal="filters" js-filters-menu>
-        <dialog class="modal fade" tabindex="-1" aria-labelledby="filters-menu-btn" js-dialog>
-          <aside class="offcanvas offcanvas-end" js-modal-content>
-            <div class="p-4">
-              <button type="button" class="btn-close position-absolute top-0 end-0 me-2 mt-2" aria-label="Cerrar" js-modal-close></button>
-
-              <arbolado-form js-arbolado-form></arbolado-form>
-
-              <div class="row text-center mt-4 align-items-center" id="colaboran">
-                <p class="text-muted">
-                  Este mapa cuenta con<br>
-                  la valiosa colaboración de:
-                </p>
-                <a class="col-4 p-4" href="https://www.instagram.com/laciudadnosregalasabores/" target="_blank">
-                  <div class="ratio ratio-1x1">
-                    <img class="object-fit-contain" src="/imgs/colaborador-lcnrs.png" alt="La ciudad nos regala sabores">
-                  </div>
-                </a>
-                <a class="col-4 p-4" href="https://www.instagram.com/elrenacerdelalaguna/" target="_blank">
-                  <div class="ratio ratio-1x1">
-                    <img class="object-fit-contain" src="/imgs/colaborador-laguna-fvet.png" alt="El Renacer de la Laguna - FVET - UBA">
-                  </div>
-                </a>
-                <a class="col-4 p-4" href="https://www.brumap.com/" target="_blank">
-                  <div class="ratio ratio-1x1">
-                    <img class="object-fit-contain" src="/imgs/colaborador-brumap.png" alt="Brumap">
-                  </div>
-                </a>
-              </div>
-            </div>
-          </aside>
-        </dialog>
-      </arbolado-modal>
-
+    <div class="loader">
+      <div class="spinner-grow" style="width: 3rem; height: 3rem;" role="status">
+        <span class="visually-hidden">Loading...</span>
+      </div>
     </div>
-  </div>
+
+    <div class="floating-content">
+      <div class="d-flex gap-1 mb-2">
+        <button type="button" class="btn btn-secondary w-100" js-modal-open="add-tree">
+          <i class="fa-solid fa-plus-square"></i>
+          Agregar árbol
+        </button>
+        <button id="filters-menu-btn" type="button" class="btn btn-secondary w-100" js-modal-open="filters">
+          <i class="fas fa-sliders"></i>
+          Filtros
+        </button>
+      </div>
+
+      <arbolado-address-lookup class="address-search" js-address-lookup></arbolado-address-lookup>
+      <arbolado-geo-btn class="mt-2 d-block" js-map-geo-btn></arbolado-geo-btn>
+    </div>
+  </main>
+
+  <arbolado-modal js-modal="filters" js-filters-menu>
+    <dialog class="modal fade" tabindex="-1" aria-labelledby="filters-menu-btn" js-dialog>
+      <aside class="offcanvas" js-modal-content>
+        <div class="p-4">
+          <button type="button" class="btn-close position-absolute top-0 end-0 me-2 mt-2" aria-label="Cerrar" js-modal-close></button>
+
+          <arbolado-form js-arbolado-form></arbolado-form>
+
+          <div class="row text-center mt-4 align-items-center" id="colaboran">
+            <p class="text-muted">
+              Este mapa cuenta con<br>
+              la valiosa colaboración de:
+            </p>
+            <a class="col-4 p-4" href="https://www.instagram.com/laciudadnosregalasabores/" target="_blank">
+              <img class="partner-logo" src="/imgs/colaborador-lcnrs.png" alt="La ciudad nos regala sabores">
+            </a>
+            <a class="col-4 p-4" href="https://www.instagram.com/elrenacerdelalaguna/" target="_blank">
+              <img class="partner-logo" src="/imgs/colaborador-laguna-fvet.png" alt="El Renacer de la Laguna - FVET - UBA">
+            </a>
+            <a class="col-4 p-4" href="https://www.brumap.com/" target="_blank">
+              <img class="partner-logo" src="/imgs/colaborador-brumap.png" alt="Brumap">
+            </a>
+          </div>
+        </div>
+      </aside>
+    </dialog>
+  </arbolado-modal>
 
   <!-- Loading indicator -->
   <arbolado-loader js-loader class="loader" aria-hidden="true"></arbolado-loader>
 
   <!-- Tree Drawer -->
-  <arbolado-tree-drawer class="col-12 col-lg-7 col-xl-6 col-xxl-5 p-4 tree-drawer" tabindex="-1" role="alert" js-tree-drawer></arbolado-tree-drawer>
+  <arbolado-tree-drawer class="p-4 tree-drawer" tabindex="-1" role="alert" js-tree-drawer></arbolado-tree-drawer>
 
   <!-- Overlay used only by the tree drawer for now -->
   <div class="overlay" js-overlay></div>
@@ -374,7 +361,7 @@
 
   <!-- Instructions Modal -->
   <arbolado-modal js-modal="instructions">
-    <dialog class="modal" tabindex="-1" aria-labelledby="instructions-title" js-dialog>
+    <dialog class="modal fade" tabindex="-1" aria-labelledby="instructions-title" js-dialog>
       <div class="modal-dialog modal-lg">
         <div class="modal-content" js-modal-content>
           <div class="modal-header">
@@ -407,7 +394,7 @@
 
   <!-- Privacy Policy Modal -->
   <arbolado-modal js-modal="privacy">
-    <dialog class="modal" tabindex="-1" aria-labelledby="privacy-title" js-dialog>
+    <dialog class="modal fade" tabindex="-1" aria-labelledby="privacy-title" js-dialog>
       <div class="modal-dialog modal-lg">
         <div class="modal-content" js-modal-content>
           <div class="modal-header">

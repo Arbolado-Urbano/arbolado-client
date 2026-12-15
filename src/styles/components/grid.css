@@ -1,0 +1,52 @@
+/* Full-width box with side padding */
+.container,
+.container-fluid {
+  margin-left: auto;
+  margin-right: auto;
+  padding-left: .75rem;
+  padding-right: .75rem;
+  width: 100%;
+}
+
+/* Row of columns, 12 to a row. Its negative margins take back the columns' padding */
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  margin-left: -.75rem;
+  margin-right: -.75rem;
+
+  > * {
+    flex-shrink: 0;
+    max-width: 100%;
+    padding-left: .75rem;
+    padding-right: .75rem;
+    width: 100%;
+  }
+}
+
+/* Takes the space left */
+.col {
+  flex: 1 0 0;
+}
+
+.col-4 {
+  flex: 0 0 auto;
+  width: calc(100% / 3);
+}
+
+.col-12 {
+  flex: 0 0 auto;
+  width: 100%;
+}
+
+@media (min-width: 992px) {
+  .col-lg-auto {
+    flex: 0 0 auto;
+    width: auto;
+  }
+
+  .col-lg-6 {
+    flex: 0 0 auto;
+    width: 50%;
+  }
+}

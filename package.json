@@ -18,7 +18,6 @@
   },
   "dependencies": {
     "@fortawesome/fontawesome-free": "7.3.1",
-    "bootstrap": "5.3.9",
     "mapbox-gl": "3.36.1"
   },
   "devDependencies": {
@@ -26,7 +25,6 @@
     "fake-indexeddb": "6.2.9",
     "jsdom": "31.0.1",
     "oxlint": "1.97.0",
-    "sass": "1.108.2",
     "typescript": "7.0.2",
     "vite": "8.4.2",
     "vitest": "5.1.2"

@@ -1,0 +1,296 @@
+/*
+  Single-purpose classes, named like Bootstrap's. They're in the last layer, so they win over the components they're used on.
+  Spacing: 1 = .25rem, 2 = .5rem, 3 = 1rem, 4 = 1.5rem. "lg" ones apply from 992px up
+*/
+
+/* Display. .d-none goes last, to hide elements that also have another display class */
+.d-block {
+  display: block;
+}
+
+.d-inline-block {
+  display: inline-block;
+}
+
+.d-flex {
+  display: flex;
+}
+
+.d-grid {
+  display: grid;
+}
+
+.d-none {
+  display: none;
+}
+
+/* Flex */
+.flex-column {
+  flex-direction: column;
+}
+
+.flex-wrap {
+  flex-wrap: wrap;
+}
+
+.flex-grow-0 {
+  flex-grow: 0;
+}
+
+.flex-grow-1 {
+  flex-grow: 1;
+}
+
+.align-items-center {
+  align-items: center;
+}
+
+.align-self-center {
+  align-self: center;
+}
+
+.justify-content-end {
+  justify-content: flex-end;
+}
+
+.gap-1 {
+  gap: .25rem;
+}
+
+.gap-2 {
+  gap: .5rem;
+}
+
+/* Position */
+.position-relative {
+  position: relative;
+}
+
+.position-absolute {
+  position: absolute;
+}
+
+.top-0 {
+  top: 0;
+}
+
+.end-0 {
+  right: 0;
+}
+
+.z-1 {
+  z-index: 1;
+}
+
+/* Stays at the top while scrolling */
+.sticky-top {
+  position: sticky;
+  top: 0;
+  z-index: 1020;
+}
+
+/* Size */
+.w-100 {
+  width: 100%;
+}
+
+/* Margin */
+.mt-1 {
+  margin-top: .25rem;
+}
+
+.mt-2 {
+  margin-top: .5rem;
+}
+
+.mt-3 {
+  margin-top: 1rem;
+}
+
+.mt-4 {
+  margin-top: 1.5rem;
+}
+
+.mb-0 {
+  margin-bottom: 0;
+}
+
+.mb-2 {
+  margin-bottom: .5rem;
+}
+
+.mb-3 {
+  margin-bottom: 1rem;
+}
+
+.mb-4 {
+  margin-bottom: 1.5rem;
+}
+
+.my-2 {
+  margin-bottom: .5rem;
+  margin-top: .5rem;
+}
+
+.my-4 {
+  margin-bottom: 1.5rem;
+  margin-top: 1.5rem;
+}
+
+.ms-1 {
+  margin-left: .25rem;
+}
+
+.ms-auto {
+  margin-left: auto;
+}
+
+.me-1 {
+  margin-right: .25rem;
+}
+
+.me-2 {
+  margin-right: .5rem;
+}
+
+.me-4 {
+  margin-right: 1.5rem;
+}
+
+.me-auto {
+  margin-right: auto;
+}
+
+/* Padding */
+.p-0 {
+  padding: 0;
+}
+
+.p-3 {
+  padding: 1rem;
+}
+
+.p-4 {
+  padding: 1.5rem;
+}
+
+.pt-2 {
+  padding-top: .5rem;
+}
+
+.pt-4 {
+  padding-top: 1.5rem;
+}
+
+.pb-0 {
+  padding-bottom: 0;
+}
+
+/* Text */
+.text-start {
+  text-align: left;
+}
+
+.text-center {
+  text-align: center;
+}
+
+.text-nowrap {
+  white-space: nowrap;
+}
+
+/* Cut with an ellipsis when it doesn't fit */
+.text-truncate {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Long words and URLs wrap */
+.text-break {
+  overflow-wrap: break-word;
+  word-break: break-word;
+}
+
+.text-decoration-none {
+  text-decoration: none;
+}
+
+.text-primary {
+  color: var(--color-primary);
+}
+
+.text-danger {
+  color: var(--color-danger);
+}
+
+.text-dark {
+  color: var(--color-text);
+}
+
+.text-muted {
+  color: var(--color-text-muted);
+}
+
+.text-white {
+  color: #fff;
+}
+
+/* Background and border */
+.bg-primary {
+  background-color: var(--color-primary);
+}
+
+.bg-light {
+  background-color: var(--color-bg-light);
+}
+
+.border {
+  border: 1px solid var(--color-border);
+}
+
+.border-0 {
+  border: 0;
+}
+
+.border-top-0 {
+  border-top: 0;
+}
+
+.border-primary {
+  border-color: var(--color-primary);
+}
+
+/* Lists without bullets or indentation */
+.list-unstyled {
+  list-style: none;
+  padding-left: 0;
+}
+
+/* Only for screen readers */
+.visually-hidden {
+  border: 0;
+  clip: rect(0, 0, 0, 0);
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  padding: 0;
+  position: absolute;
+  white-space: nowrap;
+  width: 1px;
+}
+
+@media (min-width: 992px) {
+  .gap-lg-3 {
+    gap: 1rem;
+  }
+
+  .mb-lg-0 {
+    margin-bottom: 0;
+  }
+
+  .my-lg-0 {
+    margin-bottom: 0;
+    margin-top: 0;
+  }
+}

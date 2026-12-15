@@ -31,17 +31,4 @@ export default defineConfig({
     unstubGlobals: true,
     unstubEnvs: true,
   },
-  // Silence Bootstrap's Sass deprecation warnings (src/styles/bootstrap.scss)
-  css: {
-    preprocessorOptions: {
-      scss: {
-        silenceDeprecations: [
-          'import',
-          'if-function',
-          'color-functions',
-          'global-builtin',
-        ],
-      } as object,
-    },
-  },
 })

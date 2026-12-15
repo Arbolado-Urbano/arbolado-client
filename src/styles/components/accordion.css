@@ -1,0 +1,96 @@
+/* Stacked sections that open and close (the tree drawer's records) */
+.accordion-item {
+  background-color: var(--color-bg);
+  border: 1px solid var(--color-border);
+  color: var(--color-text);
+
+  &:first-of-type {
+    border-top-left-radius: var(--radius);
+    border-top-right-radius: var(--radius);
+
+    .accordion-button {
+      border-top-left-radius: calc(var(--radius) - 1px);
+      border-top-right-radius: calc(var(--radius) - 1px);
+    }
+  }
+
+  &:not(:first-of-type) {
+    border-top: 0;
+  }
+
+  &:last-of-type {
+    border-bottom-left-radius: var(--radius);
+    border-bottom-right-radius: var(--radius);
+
+    .accordion-button.collapsed {
+      border-bottom-left-radius: calc(var(--radius) - 1px);
+      border-bottom-right-radius: calc(var(--radius) - 1px);
+    }
+  }
+}
+
+.accordion-header {
+  margin-bottom: 0;
+}
+
+/* Header button, with an arrow that flips when open */
+.accordion-button {
+  align-items: center;
+  background-color: var(--color-bg);
+  border: 0;
+  border-radius: 0;
+  color: var(--color-text);
+  display: flex;
+  font-size: 1rem;
+  overflow-anchor: none;
+  padding: 1rem 1.25rem;
+  position: relative;
+  text-align: left;
+  transition: color .15s ease-in-out, background-color .15s ease-in-out, border-color .15s ease-in-out, box-shadow .15s ease-in-out, border-radius .15s ease;
+  width: 100%;
+
+  &::after {
+    background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23212529' stroke-linecap='round' stroke-linejoin='round'%3e%3cpath d='m2 5 6 6 6-6'/%3e%3c/svg%3e");
+    background-repeat: no-repeat;
+    background-size: 1.25rem;
+    content: '';
+    flex-shrink: 0;
+    height: 1.25rem;
+    margin-left: auto;
+    transition: transform .2s ease-in-out;
+    width: 1.25rem;
+  }
+
+  &:not(.collapsed) {
+    background-color: var(--color-primary-subtle);
+    box-shadow: inset 0 -1px 0 var(--color-border);
+    color: var(--color-primary-text);
+
+    &::after {
+      background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23254a3f' stroke-linecap='round' stroke-linejoin='round'%3e%3cpath d='m2 5 6 6 6-6'/%3e%3c/svg%3e");
+      transform: rotate(-180deg);
+    }
+  }
+
+  &:hover {
+    z-index: 2;
+  }
+
+  &:focus {
+    box-shadow: var(--focus-ring);
+    outline: 0;
+    z-index: 3;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+
+    &::after {
+      transition: none;
+    }
+  }
+}
+
+.accordion-body {
+  padding: 1rem 1.25rem;
+}

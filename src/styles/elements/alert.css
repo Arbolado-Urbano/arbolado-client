@@ -1,10 +1,38 @@
+/* Message in the bottom right corner, colored by its type (.alert-danger, .alert-info, .alert-success) */
 .alert {
-  /* Undo the popover defaults (centered in the viewport) */
+  --alert-color: var(--color-info);
+
+  /* Undo the popover defaults (centered in the viewport). Before the sides it sets */
   inset: auto;
-  margin: 0;
+  background-color: color-mix(in srgb, var(--alert-color), white 80%);
+  border: 1px solid color-mix(in srgb, var(--alert-color), white 60%);
+  border-radius: var(--radius);
   bottom: 20px;
+  color: color-mix(in srgb, var(--alert-color), black 60%);
+  margin: 0;
+  padding: 1rem 3rem 1rem 1rem;
   position: fixed;
   right: 20px;
   width: 300px;
   z-index: 9999;
+
+  .btn-close {
+    padding: 1.25rem 1rem;
+    position: absolute;
+    right: 0;
+    top: 0;
+    z-index: 2;
+  }
+}
+
+.alert-danger {
+  --alert-color: var(--color-danger);
+}
+
+.alert-info {
+  --alert-color: var(--color-info);
+}
+
+.alert-success {
+  --alert-color: var(--color-success);
 }
