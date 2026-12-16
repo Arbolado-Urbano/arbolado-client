@@ -24,3 +24,6 @@ dist-ssr
 *.sw?
 
 public/arboles.pmtiles
+
+# Deploy settings
+deploy.env

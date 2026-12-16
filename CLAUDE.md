@@ -14,6 +14,7 @@ No CSS framework: the markup uses Bootstrap-like class names (`btn`, `form-contr
 - `npm run typecheck` — `tsc`
 - `npm run lint` — oxlint
 - `npm test` — Vitest (jsdom + fake-indexeddb); `npm run test:watch` while developing. Verify changes with `test`, `typecheck` and `lint`.
+- `npm run deploy` — checks, builds and rsyncs `dist/` to the server (settings in `deploy.env`, see `deploy.env.example`). Only the folders the build produces are mirrored: the web root also holds server-only files (`.htaccess`, `notas/` blog, `.well-known/acme-challenge`).
 
 ## Tests
 

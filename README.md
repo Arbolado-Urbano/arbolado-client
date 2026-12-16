@@ -38,6 +38,12 @@ Este repositorio contiene un cliente que se comunica con [Arbolado API](https://
 
 - Nota: El servidor debe configurarse para apuntar a la carpeta `/dist`.
 
+## Deploy
+
+1. Copiar `deploy.env.example` a `deploy.env` y completar los datos del servidor.
+
+2. Ejecutar `npm run deploy`. Corre los tests, compila, muestra los cambios que se van a hacer en el servidor y pide confirmación antes de subirlos.
+
 ## Scripts disponibles
 
 | Comando                 | Descripción                      |
@@ -46,6 +52,7 @@ Este repositorio contiene un cliente que se comunica con [Arbolado API](https://
 | `npm run dev`           | Inicia el servidor de desarrollo |
 | `npm run build`         | Compila para producción          |
 | `npm run build:staging` | Compila para staging             |
+| `npm run deploy`        | Sube la versión compilada al servidor |
 | `npm run start`         | Previsualiza la versión compilada|
 | `npm run lint`          | Ejecuta el linter                |
 | `npm run typecheck`     | Ejecuta validación de tipos      |

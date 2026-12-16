@@ -11,6 +11,7 @@
     "dev": "vite --host 0.0.0.0",
     "build": "vite build",
     "build:staging": "vite build --mode staging",
+    "deploy": "scripts/deploy.sh",
     "lint": "oxlint src",
     "typecheck": "tsc",
     "test": "vitest run",
