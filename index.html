@@ -142,13 +142,18 @@
 
     <!-- Address search and map buttons over the map's top right corner -->
     <div class="floating-content">
-      <arbolado-address-lookup class="address-search" js-address-lookup></arbolado-address-lookup>
-      <div class="mapboxgl-ctrl-group" role="group" aria-label="Árboles">
-        <button id="filters-menu-btn" type="button" aria-label="Filtros" title="Filtros" js-modal-open="filters" js-filters-btn>
-          <arbolado-icon name="sliders-horizontal"></arbolado-icon>
-        </button>
-        <!-- Shown once the map has loaded -->
-        <button type="button" class="d-none" aria-label="Lista de árboles" title="Lista de árboles" js-modal-open="tree-list">
+      <!-- The filters next to the search, as both narrow down what the map shows -->
+      <div class="floating-content__search">
+        <arbolado-address-lookup class="address-search" js-address-lookup></arbolado-address-lookup>
+        <div class="mapboxgl-ctrl-group">
+          <button id="filters-menu-btn" type="button" aria-label="Filtros" title="Filtros" js-modal-open="filters" js-filters-btn>
+            <arbolado-icon name="sliders-horizontal"></arbolado-icon>
+          </button>
+        </div>
+      </div>
+      <!-- Shown once the map has loaded -->
+      <div class="mapboxgl-ctrl-group d-none" js-tree-list-btn>
+        <button type="button" aria-label="Lista de árboles" title="Lista de árboles" js-modal-open="tree-list">
           <arbolado-icon name="list"></arbolado-icon>
         </button>
       </div>

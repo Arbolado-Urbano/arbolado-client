@@ -25,9 +25,20 @@ body {
   top: 10px;
   width: min(310px, 100% - 62px);
   z-index: 1;
+}
 
+/* The search with the filters button on its right, taking the whole width */
+.floating-content__search {
+  align-items: flex-start;
+  align-self: stretch;
+  display: flex;
+  gap: .5rem;
+
+  /* The containing block of its results list, which then spans only the search */
   .address-search {
-    align-self: stretch;
+    flex: 1;
+    min-width: 0;
+    position: relative;
   }
 }
 

@@ -65,7 +65,7 @@ window.Arbolado.ready(() => {
       treeList.render(trees, total)
     })
     treeList.addEventListener('arbolado:tree/selected', ({ detail }) => treeDrawer.displayTree(detail.id))
-    document.querySelector('[js-modal-open="tree-list"]')?.classList.remove('d-none')
+    document.querySelector('[js-tree-list-btn]')?.classList.remove('d-none')
     mapElement.addEventListener('arbolado:map/move', ({ detail }) => addressLookup.setBounds(detail.bounds))
     treeDrawer.addEventListener('arbolado:tree/displayed', ({ detail: { tree } }) => mapElement.center({ lat: tree.lat, lng: tree.lng }, 20, true))
     addressLookup.addEventListener('arbolado:address/selected', ({ detail }) => mapElement.center({ lng: detail.lng, lat: detail.lat }))
