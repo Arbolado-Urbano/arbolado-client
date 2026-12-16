@@ -10,6 +10,7 @@ import { EMPTY_PLANTER_URL } from '../../constants/emptyPlanter'
 import SpeciesSelect from '../SpeciesSelect/SpeciesSelect'
 import Captcha from '../Captcha'
 import GeoInput from '../GeoInput/GeoInput'
+import Modal from '../Modal'
 import TabGroup from '../TabGroup'
 
 const STEP_LABELS = ['id', 'location', 'images', 'species', 'data', 'end'] as const
@@ -66,8 +67,8 @@ export default class AddTreeForm extends HTMLElement {
   private speciesManualInput!: HTMLInputElement
   /** Tree location input. */
   private geoInput!: GeoInput
-  /** Captcha checked on submit. */
-  private captchaWidget!: Captcha
+  /** Captchas, by the request they protect: validating the census code, identifying the species and sending the tree. */
+  private captchas!: Record<'code' | 'species' | 'submit', Captcha>
   /** Contributor email input. */
   private emailInput!: HTMLInputElement
   /** Contributor name input. */
@@ -101,7 +102,7 @@ export default class AddTreeForm extends HTMLElement {
   /** Error shown when the species could not be identified. */
   private speciesAutoError!: HTMLDivElement
   /** Modal the form is shown in. */
-  private modal!: HTMLElement
+  private modal!: Modal
   /** Tabs to switch between email and census code. */
   private personalDataTabGroup!: TabGroup
   private mapCenter = AddTreeForm.defaultMapCenter
@@ -131,7 +132,11 @@ export default class AddTreeForm extends HTMLElement {
     this.initialized = true
     this.innerHTML = AddTreeFormTemplate
 
-    this.captchaWidget = this.querySelector('[js-captcha-widget]') as Captcha
+    this.captchas = {
+      code: this.querySelector('[js-captcha=code]') as Captcha,
+      species: this.querySelector('[js-captcha=species]') as Captcha,
+      submit: this.querySelector('[js-captcha=submit]') as Captcha,
+    }
     this.submitBtn = this.querySelector('[js-submit-btn]') as HTMLButtonElement
     this.nextBtn = this.querySelector('[js-next-btn]') as HTMLButtonElement
     this.prevBtn = this.querySelector('[js-prev-btn]') as HTMLButtonElement
@@ -169,7 +174,7 @@ export default class AddTreeForm extends HTMLElement {
     // Error messages get an id, so fields can point to them with aria-describedby
     this.querySelectorAll('.invalid-feedback:not([id])').forEach((feedback, index) => { feedback.id = `add-tree-error-${index}` })
     this.personalDataTabGroup = this.querySelector('[js-tabgroup=personal-data]') as TabGroup
-    this.modal = this.querySelector('[js-modal]') as HTMLElement
+    this.modal = this.querySelector('[js-modal]') as Modal
 
     this.nextBtn.addEventListener('click', async () => await this.goStep(this.step.index + 1))
     this.prevBtn.addEventListener('click', async () => await this.goStep(this.step.index - 1))
@@ -234,6 +239,8 @@ export default class AddTreeForm extends HTMLElement {
     this.modal.addEventListener('arbolado:modal/open', async () => {
       if (this.step.index === 0) await this.goToFirstStep()
     })
+    // Tab events don't bubble: listen in the capture phase
+    this.addEventListener('arbolado:tab/open', () => this.startVisibleCaptchas(), { capture: true })
 
     this.addEventListener('arbolado:form/step', (event) => {
       const stepLabel = event.detail.current.label
@@ -323,13 +330,7 @@ export default class AddTreeForm extends HTMLElement {
       if (this.personalDataTabGroup.currentTab() === 'code') {
         // If we're moving on from the ID step and the user used a code => validate it
         if (!skipCodeValidation) {
-          let token
-          try {
-            token = await this.captchaWidget.execute()
-          } catch (error) {
-            console.error(error)
-            window.Arbolado.alert('danger', AddTreeForm.captchaErrorText)
-          }
+          const token = await this.captchaToken(this.captchas.code)
           if (!token) return
           const body = new FormData()
           body.set('captcha', token)
@@ -403,6 +404,34 @@ export default class AddTreeForm extends HTMLElement {
     this.step = { index, label: this.steps[STEP_LABELS[index]].getAttribute('js-step') as StepLabel }
     window.Arbolado.emitEvent(this, 'arbolado:form/step', { current: this.step, previous })
     this.updateProgress()
+    this.startVisibleCaptchas()
+  }
+
+  /**
+   * Starts the captchas the user can see while the form is open, so that their tokens are ready when needed. The
+   * hidden ones wait until shown: they would run for requests that may never be made.
+   */
+  private startVisibleCaptchas() {
+    if (!this.modal.open) return
+    for (const captcha of Object.values(this.captchas)) {
+      if (!captcha.closest('.d-none')) captcha.start()
+    }
+  }
+
+  /**
+   * Gets a token from a captcha, alerting the user if it fails.
+   *
+   * @param captcha - The captcha protecting the request.
+   * @return The token, or null if the captcha failed or the user has to solve it first.
+   */
+  private async captchaToken(captcha: Captcha) {
+    try {
+      return await captcha.getToken()
+    } catch (error) {
+      console.error(error)
+      window.Arbolado.alert('danger', AddTreeForm.captchaErrorText)
+      return null
+    }
   }
 
   /** Whether the user is a censist (logged in with a code) of the census with the given slug */
@@ -654,13 +683,7 @@ export default class AddTreeForm extends HTMLElement {
       this.markFields(this.steps.species)[0]?.focus()
       return
     }
-    let token
-    try {
-      token = await this.captchaWidget.execute()
-    } catch (error) {
-      console.error(error)
-      window.Arbolado.alert('danger', AddTreeForm.captchaErrorText)
-    }
+    const token = await this.captchaToken(this.captchas.species)
     if (!token) return
     const body = new FormData()
     for (const selectedImage of this.selectedSpeciesImages) {
@@ -731,13 +754,7 @@ export default class AddTreeForm extends HTMLElement {
 
   /** Sends the tree to the API: to `/arboles` for censists, to `/aportes` for contributors. */
   private async submit() {
-    let token
-    try {
-      token = await this.captchaWidget.execute()
-    } catch (error) {
-      console.error(error)
-      window.Arbolado.alert('danger', AddTreeForm.captchaErrorText)
-    }
+    const token = await this.captchaToken(this.captchas.submit)
     if (!token) return
 
     // Species is used in case of automatic or manual input

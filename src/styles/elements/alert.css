@@ -1,6 +1,6 @@
 /*
   Container of the alerts, stacked in the bottom right corner, the newest at the bottom. A popover, so they show in the
-  top layer on top of modals, the loader and the captcha: Arbolado.raiseAlerts() shows it again after them
+  top layer on top of modals and the loader: Arbolado.raiseAlerts() shows it again after them
 */
 .alerts {
   /* Undo the popover defaults (a centered box with a background and a border, scrolling its content) */

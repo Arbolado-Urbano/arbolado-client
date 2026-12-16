@@ -62,7 +62,10 @@
   <!-- Cloudflare Turnstile -->
   <script>
     function captchaOnLoadCallBack() {
-      document.addEventListener('DOMContentLoaded', () => window.Arbolado.emitEvent(document, 'arbolado:captcha/loaded'))
+      // The script is async: it may load before or after the site's scripts
+      const emit = () => window.Arbolado.emitEvent(document, 'arbolado:captcha/loaded')
+      if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', emit)
+      else emit()
     }
   </script>
   <script src="https://challenges.cloudflare.com/turnstile/v0/api.js?onload=captchaOnLoadCallBack&render=explicit" async defer></script>

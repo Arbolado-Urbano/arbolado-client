@@ -45,8 +45,10 @@ type Rendered = {
   form: AddTreeForm
   /** The fake location input. */
   geoInput: FakeGeoInput
-  /** The fake captcha's `execute`. */
-  captcha: ReturnType<typeof vi.fn<() => Promise<string>>>
+  /** The fake captchas' `getToken`. */
+  captcha: ReturnType<typeof vi.fn<() => Promise<string | null>>>
+  /** The fake captchas' `start`, by the request they protect. */
+  captchaStarts: Record<string, ReturnType<typeof vi.fn>>
 }
 
 /**
@@ -57,12 +59,17 @@ type Rendered = {
 const render = async (): Promise<Rendered> => {
   document.body.insertAdjacentHTML('beforeend', '<arbolado-add-tree-form></arbolado-add-tree-form>')
   const form = document.querySelector('arbolado-add-tree-form') as AddTreeForm
-  // The captcha element isn't defined here: give it a fake execute
-  const captcha = vi.fn(async () => 'captcha-token')
-  Object.assign(form.querySelector('[js-captcha-widget]')!, { execute: captcha })
+  // The captcha element isn't defined here: fake the methods the form uses
+  const captcha = vi.fn(async (): Promise<string | null> => 'captcha-token')
+  const captchaStarts: Record<string, ReturnType<typeof vi.fn>> = {}
+  for (const element of form.querySelectorAll('[js-captcha]')) {
+    const name = element.getAttribute('js-captcha')!
+    captchaStarts[name] = vi.fn()
+    Object.assign(element, { getToken: captcha, start: captchaStarts[name] })
+  }
   form.querySelector<Modal>('[js-modal]')!.show()
   await settle()
-  return { form, geoInput: form.querySelector('arbolado-geo-input') as FakeGeoInput, captcha }
+  return { form, geoInput: form.querySelector('arbolado-geo-input') as FakeGeoInput, captcha, captchaStarts }
 }
 
 /**
@@ -319,6 +326,26 @@ describe('AddTreeForm', () => {
       await next(form)
       expect(alert).toHaveBeenCalledWith('danger', expect.stringContaining('No se pudo conectar con el servidor'))
       expect(currentStep(form)).toBe('id')
+    })
+
+    it('stays on the ID step while the user has to solve the captcha', async () => {
+      const { form, captcha } = await render()
+      captcha.mockResolvedValue(null)
+      const fetchMock = mockFetch({})
+      const alert = vi.spyOn(window.Arbolado, 'alert')
+      await click(form, '[js-tab-btn="code"]')
+      type(form, 'code', 'ABC123')
+      await next(form)
+      expect(alert).not.toHaveBeenCalled()
+      expect(fetchMock).not.toHaveBeenCalled()
+      expect(currentStep(form)).toBe('id')
+    })
+
+    it('starts the code captcha only when the code tab is shown', async () => {
+      const { form, captchaStarts } = await render()
+      expect(captchaStarts.code).not.toHaveBeenCalled()
+      await click(form, '[js-tab-btn="code"]')
+      expect(captchaStarts.code).toHaveBeenCalled()
     })
 
     it('stays on the ID step when the captcha fails', async () => {
@@ -634,6 +661,30 @@ describe('AddTreeForm', () => {
       expect(hidden(form, '[js-reset-btn]')).toBe(false)
       expect(hidden(form, '[js-cancel-btn]')).toBe(true)
       expect(window.Arbolado.dataSource.syncNewTrees).toHaveBeenCalled()
+    })
+
+    it('starts its captcha on the data step', async () => {
+      const rendered = await render()
+      await fillContributor(rendered.form)
+      await fillLocation(rendered)
+      expect(rendered.captchaStarts.submit).not.toHaveBeenCalled()
+      await fillSpecies(rendered.form)
+      expect(rendered.captchaStarts.submit).toHaveBeenCalled()
+    })
+
+    it('sends nothing while the user has to solve the captcha', async () => {
+      const rendered = await render()
+      const { form, captcha } = rendered
+      await fillContributor(form)
+      await fillLocation(rendered)
+      await fillSpecies(form)
+      captcha.mockResolvedValue(null)
+      const fetchMock = mockFetch({ '/aportes': () => ({}) })
+      const alert = vi.spyOn(window.Arbolado, 'alert')
+      await click(form, '[js-submit-btn]')
+      expect(fetchMock).not.toHaveBeenCalled()
+      expect(alert).not.toHaveBeenCalled()
+      expect(currentStep(form)).toBe('data')
     })
 
     it('sends the typed name for a species not in the list', async () => {

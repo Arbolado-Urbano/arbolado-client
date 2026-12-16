@@ -6,9 +6,8 @@ import { type Species } from "./Species"
 import { type Tree } from "./Tree"
 
 export type ArboladoEventMap = {
-  'arbolado:loading': CustomEvent<{ loading: boolean }>
+  'arbolado:loading': CustomEvent<{ loading: boolean, text?: string }>
   'arbolado:ios/location': CustomEvent<{ error: '2' | '3', coords?: never } | { error?: never, coords: GeolocationCoordinates }>
-  'arbolado:captcha/callback': CustomEvent<{ token: string }>
   'arbolado:captcha/loaded': CustomEvent<void>
   'arbolado:url/change': CustomEvent<void>
   'arbolado:overlay/click': CustomEvent<void>

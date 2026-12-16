@@ -37,6 +37,22 @@ describe('Loader', () => {
     expect(loader.getAttribute('aria-hidden')).toBe('true')
   })
 
+  it('announces what the task says, "Cargando" by default', () => {
+    vi.useFakeTimers()
+    const loader = render()
+    const text = loader.querySelector('[role=status]')!
+    window.Arbolado.setLoading(true, 'Verificando que seas humano')
+    // Set once shown, so the live region announces it
+    expect(text.textContent).toBe('')
+    vi.runAllTimers()
+    expect(text.textContent).toBe('Verificando que seas humano')
+    window.Arbolado.setLoading(false)
+    window.Arbolado.setLoading(true)
+    vi.runAllTimers()
+    expect(text.textContent).toBe('Cargando')
+    vi.useRealTimers()
+  })
+
   it('stays visible until every overlapping task is done', () => {
     const loader = render()
     window.Arbolado.setLoading(true)

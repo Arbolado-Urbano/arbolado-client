@@ -1,23 +1,18 @@
-/*
-  Covers the viewport while the challenge runs. A popover, in the top layer: inside the modal's dialog it would
-  otherwise be positioned and scrolled with it, as the dialog's backdrop-filter makes it the containing block of its
-  fixed descendants
-*/
+/* Invisible until Turnstile needs the user: then its widget shows here, in the form */
 arbolado-captcha {
-  display: none;
+  display: block;
 }
 
-arbolado-captcha.show:popover-open {
-  align-items: center;
-  background: var(--color-backdrop);
-  /* Undo the popover defaults (a centered box) */
-  border: 0;
-  display: flex;
-  height: auto;
-  inset: 0;
-  justify-content: center;
-  margin: 0;
-  padding: 0;
-  position: fixed;
-  width: auto;
+/* Spaced from the fields only while shown, not to leave a gap when invisible */
+.captcha--interactive {
+  margin-top: 1rem;
+}
+
+.captcha__status {
+  color: var(--color-danger);
+  margin-bottom: 0;
+
+  &:empty {
+    display: none;
+  }
 }

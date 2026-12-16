@@ -67,6 +67,7 @@
                       Si sos un censista y tenés un código ingresalo acá. Si no tenés un código, ingresá tus datos en la pestaña "Email".
                     </div>
                   </div>
+                  <arbolado-captcha js-captcha="code"></arbolado-captcha>
                 </div>
               </div>
             </arbolado-tab-group>
@@ -203,6 +204,7 @@
                     </div>
                   </div>
                   <div js-auto-species-error class="invalid-feedback" role="alert"></div>
+                  <arbolado-captcha js-captcha="species"></arbolado-captcha>
                 </div>
               </div>
             </arbolado-tab-group>
@@ -441,6 +443,7 @@
                 Comentarios, notas y/o observaciones sobre el árbol o su entorno.
               </div>
             </div>
+            <arbolado-captcha js-captcha="submit"></arbolado-captcha>
           </form>
           <form novalidate class="d-none" js-step="end">
             Gracias!
@@ -468,7 +471,5 @@
         </div>
       </div>
     </div>
-    <!-- Inside the dialog, as the rest of the page is inert while it's open -->
-    <arbolado-captcha js-captcha-widget></arbolado-captcha>
   </dialog>
 </arbolado-modal>

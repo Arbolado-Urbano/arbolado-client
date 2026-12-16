@@ -4,7 +4,7 @@
  * by clicking outside the content or with Escape.
  *
  * The dialog is modal: it goes to the top layer and the rest of the page is inert. Whatever has to show on top of it
- * goes in the top layer too, after it (the loader, captcha and alerts are popovers). To be usable it must also be
+ * goes in the top layer too, after it (the loader and alerts are popovers). To be usable it must also be
  * inside it, as Arbolado's raiseAlerts does with the alerts.
  *
  * Opening it adds a history entry with the same URL, so that going back closes it. Closing it any other way goes back
@@ -186,7 +186,7 @@ export default class Modal extends HTMLElement {
 
   /**
    * Whether an event happened on the backdrop: outside the content and outside the popovers shown over it from inside
-   * the dialog (alerts, captcha).
+   * the dialog (alerts).
    *
    * @param target - The event's target.
    * @return True if it's on the backdrop.

@@ -55,11 +55,12 @@ export default class Arbolado {
    * emitted when the first one starts and when the last one ends.
    *
    * @param loading - Whether a task is starting (true) or ending (false).
+   * @param text - What the loader says while the task runs, if it's the first one. "Cargando" by default.
    */
-  setLoading = (loading: boolean) => {
+  setLoading = (loading: boolean, text?: string) => {
     if (loading) {
       this.loadingCount++
-      if (this.loadingCount === 1) this.emitEvent(document, 'arbolado:loading', { loading })
+      if (this.loadingCount === 1) this.emitEvent(document, 'arbolado:loading', { loading, text })
     } else if (this.loadingCount > 0) {
       this.loadingCount--
       if (this.loadingCount === 0) this.emitEvent(document, 'arbolado:loading', { loading })
@@ -168,7 +169,7 @@ export default class Arbolado {
   }
 
   /**
-   * Moves the alerts to the top of the top layer, so they stay visible and usable over the modals, loader or captcha
+   * Moves the alerts to the top of the top layer, so they stay visible and usable over the modals or loader
    * shown after them. Call it after showing any of those, and after closing a modal.
    */
   raiseAlerts = () => {

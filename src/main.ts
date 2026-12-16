@@ -31,15 +31,15 @@ declare global {
 
 window.Arbolado = new Arbolado()
 
-// Define custom elements. Icon and Modal go first: other elements render them in their templates
+// Define custom elements. Icon, Modal and Captcha go first: other elements render them in their templates
 customElements.define('arbolado-icon', Icon)
 customElements.define('arbolado-modal', Modal)
+customElements.define('arbolado-captcha', Captcha)
 customElements.define('arbolado-loader', Loader)
 customElements.define('arbolado-form', SearchForm)
 customElements.define('arbolado-species-select', SpeciesSelect)
 customElements.define('arbolado-geo-input', GeoInput)
 customElements.define('arbolado-add-tree-form', AddTreeForm)
-customElements.define('arbolado-captcha', Captcha)
 customElements.define('arbolado-alert', Alert)
 customElements.define('arbolado-tab-group', TabGroup)
 customElements.define('arbolado-tree-list', TreeList)
