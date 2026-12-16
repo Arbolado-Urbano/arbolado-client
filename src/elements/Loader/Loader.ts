@@ -38,6 +38,8 @@ export default class Loader extends HTMLElement {
     this.classList.add('active')
     this.setAttribute('aria-hidden', 'false')
     this.showPopover()
+    // Alerts stay on top, to be read and closed while loading
+    window.Arbolado.raiseAlerts()
     this.inertDialogs = [...document.querySelectorAll<HTMLDialogElement>('dialog[open]')]
     this.inertDialogs.forEach((dialog) => { dialog.inert = true })
     // Capture phase, to stop Escape before Arbolado's handler and the dialogs get it

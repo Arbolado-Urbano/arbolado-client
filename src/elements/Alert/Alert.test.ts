@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import Alert from './Alert'
 import { setupArbolado } from '../../test/helpers'
@@ -34,60 +34,96 @@ describe('Alert', () => {
     expect(alert.querySelectorAll('[js-alert-close]')).toHaveLength(1)
   })
 
-  it('shows as a popover, on top of modals', () => {
-    const alert = connect(new Alert('success', 'Árbol guardado'))
-    const showPopover = vi.spyOn(alert, 'showPopover')
-    expect(alert.getAttribute('popover')).toBe('manual')
-    alert.show()
-    expect(showPopover).toHaveBeenCalledOnce()
-    expect(alert.classList).toContain('show')
-  })
+  describe('timeout', () => {
+    beforeEach(() => {
+      vi.useFakeTimers()
+    })
 
-  it('applies type and content set before connecting', () => {
-    const alert = new Alert()
-    alert.setType('info')
-    alert.setContent('hola')
-    connect(alert)
-    expect(alert.classList).toContain('alert-info')
-    expect(alert.querySelector('[js-alert-content]')!.textContent).toBe('hola')
-  })
-
-  it('setType replaces the previous type', () => {
-    const alert = connect(new Alert('danger'))
-    alert.setType('info')
-    expect(alert.classList).toContain('alert-info')
-    expect(alert.classList).not.toContain('alert-danger')
-  })
-
-  it('hides itself after the given timeout', () => {
-    vi.useFakeTimers()
-    try {
-      const alert = connect(new Alert('info', 'hola'))
-      alert.show(1000)
-      expect(alert.classList).toContain('show')
-      vi.advanceTimersByTime(1000)
-      expect(alert.classList).not.toContain('show')
-    } finally {
+    afterEach(() => {
       vi.useRealTimers()
-    }
+    })
+
+    it('hides itself after the default timeout', () => {
+      const alert = connect(new Alert('info', 'hola'))
+      vi.advanceTimersByTime(Alert.DEFAULT_TIMEOUT - 1)
+      expect(alert.classList).not.toContain('hide')
+      vi.advanceTimersByTime(1)
+      expect(alert.classList).toContain('hide')
+    })
+
+    it('hides itself after the given timeout', () => {
+      const alert = connect(new Alert('info', 'hola', 1000))
+      vi.advanceTimersByTime(1000)
+      expect(alert.classList).toContain('hide')
+    })
+
+    it('stays until closed with a timeout of 0', () => {
+      const alert = connect(new Alert('info', 'hola', 0))
+      vi.advanceTimersByTime(60000)
+      expect(alert.classList).not.toContain('hide')
+    })
+
+    it('waits while it has the focus, starting over when it loses it', () => {
+      const outside = document.createElement('button')
+      document.body.append(outside)
+      const alert = connect(new Alert('info', 'hola', 1000))
+      alert.querySelector<HTMLButtonElement>('[js-alert-close]')!.focus()
+      vi.advanceTimersByTime(5000)
+      expect(alert.classList).not.toContain('hide')
+      outside.focus()
+      vi.advanceTimersByTime(999)
+      expect(alert.classList).not.toContain('hide')
+      vi.advanceTimersByTime(2)
+      expect(alert.classList).toContain('hide')
+    })
+
+    it('waits while the pointer is on it', () => {
+      const alert = connect(new Alert('info', 'hola', 1000))
+      alert.dispatchEvent(new MouseEvent('mouseenter'))
+      vi.advanceTimersByTime(5000)
+      expect(alert.classList).not.toContain('hide')
+      alert.dispatchEvent(new MouseEvent('mouseleave'))
+      vi.advanceTimersByTime(1000)
+      expect(alert.classList).toContain('hide')
+    })
   })
 
-  it('emits "closed" once the hide transition ends', () => {
-    const alert = connect(new Alert('info'))
+  it('emits "closed" once the hide animation ends', async () => {
+    const alert = connect(new Alert('info', 'hola'))
+    let finish = () => {}
+    const finished = new Promise<void>((resolve) => { finish = resolve })
+    alert.getAnimations = () => [{ finished } as unknown as Animation]
     const listener = vi.fn()
     alert.addEventListener('arbolado:alert/closed', listener)
     alert.querySelector<HTMLButtonElement>('[js-alert-close]')!.click()
+    await Promise.resolve()
     expect(listener).not.toHaveBeenCalled()
-    alert.dispatchEvent(new Event('transitionend'))
-    expect(listener).toHaveBeenCalledOnce()
+    finish()
+    await vi.waitFor(() => expect(listener).toHaveBeenCalledOnce())
   })
 
-  it('Arbolado.alert adds it to the page and removes it when closed', () => {
+  it('Arbolado.alert shows it in a popover, removed with it when closed', async () => {
     window.Arbolado.alert('danger', 'Error')
     const alert = document.querySelector('arbolado-alert') as Alert
-    expect(alert.classList).toContain('show')
+    const container = alert.parentElement!
+    expect(container.getAttribute('popover')).toBe('manual')
+    const hidePopover = vi.spyOn(container, 'hidePopover')
+    vi.spyOn(container, 'matches').mockReturnValue(true)
     alert.hide()
-    alert.dispatchEvent(new Event('transitionend'))
-    expect(document.querySelector('arbolado-alert')).toBeNull()
+    await vi.waitFor(() => expect(document.querySelector('arbolado-alert')).toBeNull())
+    expect(hidePopover).toHaveBeenCalledOnce()
+  })
+
+  it('Arbolado.raiseAlerts shows the alerts again, on top of the top layer', () => {
+    // Nothing to raise yet
+    expect(() => window.Arbolado.raiseAlerts()).not.toThrow()
+    window.Arbolado.alert('danger', 'Error')
+    const container = document.querySelector('arbolado-alert')!.parentElement!
+    const showPopover = vi.spyOn(container, 'showPopover')
+    const hidePopover = vi.spyOn(container, 'hidePopover')
+    vi.spyOn(container, 'matches').mockReturnValue(true)
+    window.Arbolado.raiseAlerts()
+    expect(hidePopover).toHaveBeenCalledOnce()
+    expect(showPopover).toHaveBeenCalledOnce()
   })
 })

@@ -4,7 +4,8 @@
  * by clicking outside the content or with Escape.
  *
  * The dialog is modal: it goes to the top layer and the rest of the page is inert. Whatever has to show on top of it
- * goes in the top layer too, after it (the loader and alerts are popovers), or inside it (the captcha).
+ * goes in the top layer too, after it (the loader, captcha and alerts are popovers). To be usable it must also be
+ * inside it, as Arbolado's raiseAlerts does with the alerts.
  *
  * Opening it adds a history entry with the same URL, so that going back closes it. Closing it any other way goes back
  * to remove that entry. Navigating from an open modal replaces its entry (see Arbolado's pushHistory).
@@ -12,6 +13,8 @@
 export default class Modal extends HTMLElement {
   /** Counter for the history entries' IDs. */
   private static historyCount = 0
+  /** Dialogs of the open modals, in the order they opened. */
+  private static openDialogs: HTMLDialogElement[] = []
   /** Name of the modal, from the `js-modal` attribute. Matches its open buttons. */
   private label!: string
   /** The dialog element. */
@@ -72,6 +75,15 @@ export default class Modal extends HTMLElement {
   }
 
   /**
+   * The dialog of the modal on top, the only part of the page that isn't inert.
+   *
+   * @return The dialog, or undefined if no modal is open.
+   */
+  static get topDialog() {
+    return Modal.openDialogs.filter((dialog) => dialog.open && dialog.isConnected).pop()
+  }
+
+  /**
    * Whether the modal is open.
    *
    * @return True from the moment it starts opening until it starts closing.
@@ -91,6 +103,9 @@ export default class Modal extends HTMLElement {
     history.pushState({ modal: this.historyId }, '', window.location.href)
     this.dialog.classList.remove('hiding')
     this.dialog.showModal()
+    Modal.openDialogs.push(this.dialog)
+    // Alerts stay on top, usable, rather than inert behind the modal
+    window.Arbolado.raiseAlerts()
     // Force a reflow so the transition runs from the hidden state
     void this.dialog.offsetHeight
     this.dialog.classList.add('show')
@@ -135,6 +150,9 @@ export default class Modal extends HTMLElement {
     if (this.isOpen) return
     this.dialog.classList.remove('hiding')
     if (this.dialog.open) this.dialog.close()
+    Modal.openDialogs = Modal.openDialogs.filter((dialog) => dialog !== this.dialog)
+    // Out of the closed dialog, where they'd be hidden
+    window.Arbolado.raiseAlerts()
   }
 
   /**
@@ -163,7 +181,19 @@ export default class Modal extends HTMLElement {
    * @param event - Pointer press inside the dialog.
    */
   private handlePointerDown(event: PointerEvent) {
-    this.pressedOutside = !this.contentElement.contains(event.target as Node)
+    this.pressedOutside = this.isOutside(event.target)
+  }
+
+  /**
+   * Whether an event happened on the backdrop: outside the content and outside the popovers shown over it from inside
+   * the dialog (alerts, captcha).
+   *
+   * @param target - The event's target.
+   * @return True if it's on the backdrop.
+   */
+  private isOutside(target: EventTarget | null) {
+    const element = target as Element
+    return !this.contentElement.contains(element) && !element.closest?.('[popover]')
   }
 
   /**
@@ -172,8 +202,7 @@ export default class Modal extends HTMLElement {
    * @param event - Click inside the dialog.
    */
   private handleClick(event: MouseEvent) {
-    const outside = !this.contentElement.contains(event.target as Node)
-    if (outside && this.pressedOutside) this.hide()
+    if (this.isOutside(event.target) && this.pressedOutside) this.hide()
     this.pressedOutside = true
   }
 

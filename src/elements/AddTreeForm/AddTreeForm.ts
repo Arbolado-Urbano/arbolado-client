@@ -33,6 +33,12 @@ export default class AddTreeForm extends HTMLElement {
   private static readonly defaultMapCenter = { lat: -34.618, lng: -58.44 } // BsAs
   /** Error shown when the species could not be identified automatically. */
   private static readonly autoSpeciesErrorText = 'No se pudo identificar la especie de forma automática. Intentá nuevamente con otras fotos o seleccioná la especie de forma manual.'
+  /** Alert shown when the captcha fails. */
+  private static readonly captchaErrorText = 'No se pudo verificar que no seas un robot. Recargá la página e intentá de nuevo.'
+  /** Alert shown when the API can't be reached. */
+  private static readonly connectionErrorText = 'No se pudo conectar con el servidor. Revisá tu conexión a internet e intentá de nuevo.'
+  /** Alert shown when the API fails to validate a census code. */
+  private static readonly codeServerErrorText = 'No se pudo validar tu código por un error del servidor. Intentá de nuevo en unos minutos.'
   private step: Step = { index: 0, label: 'id' }
   /** Form for each step. */
   private steps!: Record<StepLabel, HTMLFormElement>
@@ -322,7 +328,7 @@ export default class AddTreeForm extends HTMLElement {
             token = await this.captchaWidget.execute()
           } catch (error) {
             console.error(error)
-            window.Arbolado.alert('danger', 'Ocurrió un error. Intenta nuevamente más tarde.')
+            window.Arbolado.alert('danger', AddTreeForm.captchaErrorText)
           }
           if (!token) return
           const body = new FormData()
@@ -333,17 +339,20 @@ export default class AddTreeForm extends HTMLElement {
             response = await window.Arbolado.fetchAPI('/usuarios', { method: 'POST', body })
           } catch (error) {
             console.error(error)
-            window.Arbolado.alert('danger', 'Ocurrió un error al validar tu código. Intenta nuevamente más tarde.')
+            window.Arbolado.alert('danger', AddTreeForm.connectionErrorText)
             return
           }
           if (!response.ok) {
-            if (response.status === 500) {
-              window.Arbolado.alert('danger', 'Ocurrió un error al validar tu código. Intenta nuevamente más tarde.')
-            } else {
-              window.Arbolado.alert('danger', 'Código inválido. Verifícalo o solicita asistencia.')
+            if (response.status === 404) {
+              window.Arbolado.alert('danger', 'No encontramos ese código. Revisalo o pedile ayuda a quien coordina el censo.')
               this.codeInput.classList.add('is-invalid')
               this.markFields(this.steps.id)
               this.codeInput.focus()
+            } else if (response.status === 422) {
+              // The code is required in the form, so a validation error means the captcha failed
+              window.Arbolado.alert('danger', AddTreeForm.captchaErrorText)
+            } else {
+              window.Arbolado.alert('danger', AddTreeForm.codeServerErrorText)
             }
             return
           }
@@ -353,7 +362,7 @@ export default class AddTreeForm extends HTMLElement {
             if (lat && lng) this.mapCenter = { lat, lng }
           } catch (error) {
             console.error(error)
-            window.Arbolado.alert('danger', 'Ocurrió un error al validar tu código. Intenta nuevamente más tarde.')
+            window.Arbolado.alert('danger', AddTreeForm.codeServerErrorText)
             return
           }
           this.codeInput.classList.remove('is-invalid')
@@ -650,7 +659,7 @@ export default class AddTreeForm extends HTMLElement {
       token = await this.captchaWidget.execute()
     } catch (error) {
       console.error(error)
-      window.Arbolado.alert('danger', 'Ocurrió un error. Intenta nuevamente más tarde.')
+      window.Arbolado.alert('danger', AddTreeForm.captchaErrorText)
     }
     if (!token) return
     const body = new FormData()
@@ -701,6 +710,25 @@ export default class AddTreeForm extends HTMLElement {
 
   private toDecimal = (value: FormDataEntryValue) => value.toString().replace(',', '.')
 
+  /**
+   * Explains why the API refused to save the tree.
+   * @param status - HTTP status of the API's response.
+   * @return Text for the alert.
+   */
+  private static submitErrorText(status: number) {
+    switch (status) {
+      case 404:
+        // The species chosen from the list doesn't exist anymore
+        return 'No se pudo guardar el árbol porque la especie elegida ya no está en el listado. Elegí otra o escribila a mano.'
+      case 413:
+        return 'No se pudo guardar el árbol porque las fotos pesan demasiado. Sacá algunas o usá fotos más livianas e intentá de nuevo.'
+      case 422:
+        return 'No se pudo guardar el árbol porque algunos datos no son válidos. Revisalos e intentá de nuevo.'
+      default:
+        return 'No se pudo guardar el árbol por un error del servidor. Intentá de nuevo en unos minutos: los datos que cargaste siguen en el formulario.'
+    }
+  }
+
   /** Sends the tree to the API: to `/arboles` for censists, to `/aportes` for contributors. */
   private async submit() {
     let token
@@ -708,7 +736,7 @@ export default class AddTreeForm extends HTMLElement {
       token = await this.captchaWidget.execute()
     } catch (error) {
       console.error(error)
-      window.Arbolado.alert('danger', 'Ocurrió un error. Intenta nuevamente más tarde.')
+      window.Arbolado.alert('danger', AddTreeForm.captchaErrorText)
     }
     if (!token) return
 
@@ -771,7 +799,7 @@ export default class AddTreeForm extends HTMLElement {
       response = await window.Arbolado.fetchAPI(requestUrl, { method: 'POST', body })
     } catch (error) {
       console.error(error)
-      window.Arbolado.alert('danger', 'Ocurrió un error. Intenta nuevamente más tarde.')
+      window.Arbolado.alert('danger', `${AddTreeForm.connectionErrorText} Los datos que cargaste siguen en el formulario.`)
       return
     }
     if (response.status === 409) {
@@ -779,8 +807,15 @@ export default class AddTreeForm extends HTMLElement {
       await this.goStep(0)
       this.personalDataTabGroup.show('code')
       this.censusEmailError.classList.remove('d-none')
+    } else if (response.status === 401) {
+      // The census code is no longer valid
+      window.Arbolado.alert('danger', 'No se pudo guardar el árbol porque tu código de censista ya no es válido. Revisalo o pedile ayuda a quien coordina el censo.', 0)
+      await this.goStep(0)
+      this.personalDataTabGroup.show('code')
+      this.codeInput.classList.add('is-invalid')
+      this.codeInput.focus()
     } else if (!response.ok) {
-      window.Arbolado.alert('danger', 'Ocurrió un error. Intenta nuevamente más tarde.')
+      window.Arbolado.alert('danger', AddTreeForm.submitErrorText(response.status), 0)
     } else {
       if (this.geoInput.value) {
         const [lat, lng] = this.geoInput.value.split(',').map(Number)

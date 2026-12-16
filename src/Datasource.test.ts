@@ -1,8 +1,9 @@
 import { type Map as MapboxMap } from 'mapbox-gl'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { Database, STORE_KEYS, STORE_NAMES } from './Database'
 import { Datasource } from './Datasource'
+import type Alert from './elements/Alert/Alert'
 import { mockFetch, jsonResponse, setupArbolado, SPECIES } from './test/helpers'
 import { type Filters } from './types/Filters'
 import { type GeoJSONTrees, type Trees } from './types/Tree'
@@ -58,6 +59,9 @@ describe('Datasource', () => {
     })
     datasource = new Datasource()
   })
+
+  // A failed load leaves a retry pending, which then runs as soon as the connection is back: run it now
+  afterEach(() => { window.dispatchEvent(new Event('online')) })
 
   describe('first load (empty IndexedDB)', () => {
     it('fetches every tree from the API, skipping deleted ones', async () => {
@@ -206,6 +210,52 @@ describe('Datasource', () => {
       const alert = vi.spyOn(window.Arbolado, 'alert')
       await expect(datasource.syncNewTrees()).resolves.toBeUndefined()
       expect(alert).toHaveBeenCalledWith('danger', expect.any(String))
+    })
+  })
+
+  describe('failed load', () => {
+    /** Answers the tree list with a server error. */
+    const failTrees = () => mockFetch({ '/arboles': () => new Response('', { status: 503 }) })
+
+    it('alerts until the trees load, retrying when the connection comes back', async () => {
+      failTrees()
+      const alert = vi.spyOn(window.Arbolado, 'alert')
+      await expect(datasource.loadTrees(fakeMap().map, 'trees', 14)).rejects.toThrow()
+      expect(alert).toHaveBeenCalledExactlyOnceWith('danger', expect.stringContaining('No se pudieron cargar los árboles'), 0)
+      const errorAlert = alert.mock.results[0].value as Alert
+      const hide = vi.spyOn(errorAlert, 'hide')
+
+      const update = vi.fn()
+      document.addEventListener('arbolado:trees/update', update)
+      window.dispatchEvent(new Event('online'))
+      expect(update).toHaveBeenCalledOnce()
+      // The map reloads the trees on that event: this time it works
+      mockFetch({ '/arboles': () => jsonResponse(TREES, { headers: { 'Last-Modified': LAST_MODIFIED } }) })
+      expect(await loadIds(datasource)).toEqual([1, 2, 3])
+      expect(hide).toHaveBeenCalled()
+      expect(alert).toHaveBeenLastCalledWith('success', expect.stringContaining('ya se cargaron'))
+      // The retry is done: no more of them
+      window.dispatchEvent(new Event('online'))
+      expect(update).toHaveBeenCalledOnce()
+      document.removeEventListener('arbolado:trees/update', update)
+    })
+
+    it('alerts only once while it keeps failing', async () => {
+      failTrees()
+      const alert = vi.spyOn(window.Arbolado, 'alert')
+      await expect(datasource.loadTrees(fakeMap().map, 'trees', 14)).rejects.toThrow()
+      await expect(datasource.loadTrees(fakeMap().map, 'trees', 14)).rejects.toThrow()
+      expect(alert).toHaveBeenCalledOnce()
+    })
+
+    it('retries the scheduled load after a growing delay', async () => {
+      failTrees()
+      const setTimeout = vi.spyOn(window, 'setTimeout')
+      await expect(datasource.loadTrees(fakeMap().map, 'trees', 14)).rejects.toThrow()
+      expect(setTimeout).toHaveBeenLastCalledWith(expect.any(Function), 10000)
+      window.dispatchEvent(new Event('online'))
+      await expect(datasource.loadTrees(fakeMap().map, 'trees', 14)).rejects.toThrow()
+      expect(setTimeout).toHaveBeenLastCalledWith(expect.any(Function), 20000)
     })
   })
 

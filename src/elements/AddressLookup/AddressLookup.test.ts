@@ -157,7 +157,7 @@ describe('AddressLookup', () => {
     button.click()
     await settle()
     expect(results.classList).toContain('d-none')
-    expect(document.querySelector('arbolado-alert')!.textContent).toContain('Ocurrió un error')
+    expect(document.querySelector('arbolado-alert')!.textContent).toContain('No se pudo buscar la dirección')
   })
 
   it('emits the selected address and shows it in the input', async () => {

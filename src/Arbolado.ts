@@ -4,6 +4,7 @@ import { type NominatimSearchResult } from './types/NominatimResponse'
 import { type Species } from './types/Species'
 
 import Alert, { AlertType } from './elements/Alert/Alert'
+import Modal from './elements/Modal'
 import { Datasource } from './Datasource'
 
 type EventDetail<T> = T extends CustomEvent<infer D> ? D : T extends Event ? void : never
@@ -23,6 +24,8 @@ export default class Arbolado {
   private url = window.location.href
   /** Number of tasks currently loading: the loader stays visible until all of them are done. */
   private loadingCount = 0
+  /** Popover holding the alerts, created with the first one. */
+  private alertsContainer?: HTMLElement
 
   constructor() {
     this.loadSpecies()
@@ -132,17 +135,52 @@ export default class Arbolado {
       this.species = species?.filter(species => !!species.url && !!species.nombre_cientifico) ?? []
       this.emitEvent(document, 'arbolado:species/loaded')
     } catch (error) {
-      this.alert('danger', 'Ocurrió un error al cargar el listado de especies')
+      this.alert('danger', 'No se pudo cargar el listado de especies. Recargá la página para intentar de nuevo.')
       console.error(error)
     }
     this.setLoading(false)
   }
 
-  alert = (type: AlertType, content: string, timeout?: number) => {
-    const alert = new Alert(type, content)
-    alert.addEventListener('arbolado:alert/closed', () => alert.remove())
-    document.body.append(alert)
-    alert.show(timeout)
+  /**
+   * Shows an alert on top of everything, under the ones already shown.
+   *
+   * @param type - Alert type (color).
+   * @param content - Alert message, as text.
+   * @param timeout - Milliseconds after which it hides itself, 0 to stay until closed.
+   * @return The alert, to hide it early.
+   */
+  alert = (type: AlertType, content: string, timeout: number = Alert.DEFAULT_TIMEOUT) => {
+    if (!this.alertsContainer) {
+      this.alertsContainer = document.createElement('div')
+      this.alertsContainer.className = 'alerts'
+      this.alertsContainer.setAttribute('popover', 'manual')
+      document.body.append(this.alertsContainer)
+    }
+    const container = this.alertsContainer
+    const alert = new Alert(type, content, timeout)
+    alert.addEventListener('arbolado:alert/closed', () => {
+      alert.remove()
+      if (!container.children.length && container.matches(':popover-open')) container.hidePopover()
+    })
+    container.append(alert)
+    this.raiseAlerts()
+    return alert
+  }
+
+  /**
+   * Moves the alerts to the top of the top layer, so they stay visible and usable over the modals, loader or captcha
+   * shown after them. Call it after showing any of those, and after closing a modal.
+   */
+  raiseAlerts = () => {
+    const container = this.alertsContainer
+    if (!container?.children.length) return
+    // Inside the topmost modal: a modal dialog makes everything else inert, even what shows on top of it
+    const host = Modal.topDialog ?? document.body
+    // Moving it hides it
+    if (container.parentElement !== host) host.append(container)
+    // Showing a popover again is what moves it to the top
+    if (container.matches(':popover-open')) container.hidePopover()
+    container.showPopover()
   }
 
   validateForm = (form: HTMLFormElement): boolean => {
@@ -231,7 +269,7 @@ export default class Arbolado {
       return await response.json()
     } catch (error) {
       console.error(error)
-      this.alert('danger', 'Ocurrió un error. Intenta nuevamente más tarde.')
+      this.alert('danger', 'No se pudo buscar la dirección. Revisá tu conexión a internet e intentá de nuevo.')
     }
   }
 }

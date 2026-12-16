@@ -279,7 +279,9 @@ export default class TreeModal extends HTMLElement {
     try {
       const response = await window.Arbolado.fetchAPI(`/arboles/${treeId}`)
       if (!response.ok) {
-        window.Arbolado.alert("danger", "Ocurrió un error al cargar el árbol")
+        window.Arbolado.alert('danger', response.status === 404
+          ? 'No encontramos ese árbol: puede que lo hayan eliminado.'
+          : 'No se pudo cargar el árbol por un error del servidor. Intentá de nuevo en unos minutos.')
         return
       }
       const tree: Tree | undefined = await response.json()
@@ -327,7 +329,7 @@ export default class TreeModal extends HTMLElement {
       window.Arbolado.emitEvent(this, 'arbolado:tree/displayed', { tree })
     } catch (error) {
       console.error(error)
-      window.Arbolado.alert('danger', 'Ocurrió un error. Intenta nuevamente más tarde.')
+      window.Arbolado.alert('danger', 'No se pudo cargar el árbol. Revisá tu conexión a internet e intentá de nuevo.')
     }
   }
 

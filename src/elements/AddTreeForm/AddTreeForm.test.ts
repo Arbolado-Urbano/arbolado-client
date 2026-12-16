@@ -294,8 +294,9 @@ describe('AddTreeForm', () => {
     })
 
     it.each([
-      [404, 'Código inválido. Verifícalo o solicita asistencia.', true],
-      [500, 'Ocurrió un error al validar tu código. Intenta nuevamente más tarde.', false],
+      [404, 'No encontramos ese código', true],
+      [422, 'No se pudo verificar que no seas un robot', false],
+      [500, 'No se pudo validar tu código por un error del servidor', false],
     ])('stays on the ID step when the API answers %i', async (status, message, invalid) => {
       const { form } = await render()
       mockFetch({ '/especies': () => SPECIES, '/usuarios': () => new Response('', { status }) })
@@ -303,7 +304,7 @@ describe('AddTreeForm', () => {
       await click(form, '[js-tab-btn="code"]')
       type(form, 'code', 'WRONG')
       await next(form)
-      expect(alert).toHaveBeenCalledWith('danger', message)
+      expect(alert).toHaveBeenCalledWith('danger', expect.stringContaining(message))
       expect($(form, '[js-input=code]').classList.contains('is-invalid')).toBe(invalid)
       expect(currentStep(form)).toBe('id')
     })
@@ -316,7 +317,7 @@ describe('AddTreeForm', () => {
       await click(form, '[js-tab-btn="code"]')
       type(form, 'code', 'ABC123')
       await next(form)
-      expect(alert).toHaveBeenCalledWith('danger', 'Ocurrió un error al validar tu código. Intenta nuevamente más tarde.')
+      expect(alert).toHaveBeenCalledWith('danger', expect.stringContaining('No se pudo conectar con el servidor'))
       expect(currentStep(form)).toBe('id')
     })
 
@@ -329,7 +330,7 @@ describe('AddTreeForm', () => {
       await click(form, '[js-tab-btn="code"]')
       type(form, 'code', 'ABC123')
       await next(form)
-      expect(alert).toHaveBeenCalledWith('danger', 'Ocurrió un error. Intenta nuevamente más tarde.')
+      expect(alert).toHaveBeenCalledWith('danger', expect.stringContaining('No se pudo verificar que no seas un robot'))
       expect(fetchMock).not.toHaveBeenCalled()
       expect(currentStep(form)).toBe('id')
     })
@@ -711,10 +712,29 @@ describe('AddTreeForm', () => {
       expect(hidden(form, '[js-census-email-error]')).toBe(false)
     })
 
+    it('sends a censist whose code stopped being valid back to it', async () => {
+      const rendered = await render()
+      const { form } = rendered
+      await fillCensist(form, 'municip-colon')
+      await fillLocation(rendered)
+      await next(form) // Images
+      await fillSpecies(form)
+      check(form, 'place', 'plantera')
+      mockFetch({ '/arboles': () => new Response('', { status: 401 }) })
+      const alert = vi.spyOn(window.Arbolado, 'alert')
+      await click(form, '[js-submit-btn]')
+      expect(alert).toHaveBeenCalledWith('danger', expect.stringContaining('tu código de censista ya no es válido'), 0)
+      expect(currentStep(form)).toBe('id')
+      expect($(form, '[js-input=code]').classList.contains('is-invalid')).toBe(true)
+    })
+
     it.each([
-      ['the API answers with an error', () => new Response('', { status: 500 })],
-      ['the request fails', () => { throw new TypeError('Failed to fetch') }],
-    ])('alerts and stays on the data step when %s', async (_case, handler) => {
+      ['the API answers with an error', () => new Response('', { status: 500 }), 'por un error del servidor'],
+      ['a chosen species is gone', () => new Response('', { status: 404 }), 'la especie elegida ya no está'],
+      ['the photos are too large', () => new Response('', { status: 413 }), 'las fotos pesan demasiado'],
+      ['some data is invalid', () => new Response('', { status: 422 }), 'algunos datos no son válidos'],
+      ['the request fails', () => { throw new TypeError('Failed to fetch') }, 'No se pudo conectar con el servidor'],
+    ])('alerts and stays on the data step when %s', async (_case, handler, message) => {
       const rendered = await render()
       const { form } = rendered
       await fillContributor(form)
@@ -724,7 +744,7 @@ describe('AddTreeForm', () => {
       vi.spyOn(console, 'error').mockImplementation(() => {})
       const alert = vi.spyOn(window.Arbolado, 'alert')
       await click(form, '[js-submit-btn]')
-      expect(alert).toHaveBeenCalledWith('danger', 'Ocurrió un error. Intenta nuevamente más tarde.')
+      expect(alert.mock.lastCall?.slice(0, 2)).toEqual(['danger', expect.stringContaining(message)])
       expect(currentStep(form)).toBe('data')
       expect(window.Arbolado.dataSource.syncNewTrees).not.toHaveBeenCalled()
     })

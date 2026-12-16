@@ -37,13 +37,13 @@ export default class GeoBtn extends HTMLElement {
   handleError: PositionErrorCallback = (err) => {
     console.warn(`ERROR(${err.code}): ${err.message}`)
     if (err.code === GeolocationPositionError.PERMISSION_DENIED) {
-      alert('El acceso a tu ubicación está desactivado. Por favor activalo en la configuración de tu navegador')
+      window.Arbolado.alert('danger', 'El acceso a tu ubicación está desactivado. Activalo en la configuración de tu navegador o buscá la dirección.')
     } else if (err.code === GeolocationPositionError.POSITION_UNAVAILABLE) {
-      alert('Error al acceder a tu ubicación. Por favor intenta nuevamente o selecciona manualmente')
+      window.Arbolado.alert('danger', 'Tu dispositivo no pudo determinar tu ubicación. Revisá que la ubicación esté activada e intentá de nuevo, o buscá la dirección.')
     } else if (err.code === GeolocationPositionError.TIMEOUT) {
-      alert('Error al acceder a tu ubicación. Por favor intenta nuevamente o selecciona manualmente')
+      window.Arbolado.alert('danger', 'Encontrar tu ubicación tardó demasiado. Intentá de nuevo en un lugar con mejor señal, o buscá la dirección.')
     } else {
-      alert('No es posible determinar su ubicación. Por favor seleccione manualmente')
+      window.Arbolado.alert('danger', 'No se pudo determinar tu ubicación. Intentá de nuevo o buscá la dirección.')
     }
     window.Arbolado.emitEvent(this, 'arbolado:geo/error', { error: err })
   }
@@ -62,10 +62,10 @@ export default class GeoBtn extends HTMLElement {
           // Error === 1 means the user has just denied us access to their location. No error message needed.
           if (detail.error === '2') {
             // Error === 2 => means the app has no location access permissions.
-            alert('El acceso a tu ubicación está desactivado. Por favor activalo en Configuración -> Apps -> Arbolado Urbano -> Ubicación')
+            window.Arbolado.alert('danger', 'El acceso a tu ubicación está desactivado. Activalo en Configuración → Apps → Arbolado Urbano → Ubicación, o buscá la dirección.')
           } else if (detail.error === '3') {
             // Error === 3 => Unknown error.
-            alert('Error al acceder a tu ubicación. Por favor intenta nuevamente o selecciona manualmente')
+            window.Arbolado.alert('danger', 'No se pudo determinar tu ubicación. Intentá de nuevo o buscá la dirección.')
           }
           window.Arbolado.emitEvent(this, 'arbolado:geo/error', { error: detail.error })
         } else {

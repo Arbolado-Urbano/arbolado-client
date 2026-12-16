@@ -34,14 +34,14 @@ No CSS framework: the markup uses Bootstrap-like class names (`btn`, `form-contr
 
 ## Conventions
 
-- User-facing text is in Spanish; code and comments in English.
+- User-facing text is in rioplatense Spanish, with voseo (`intentá`, `activalo`, `verificá`), not `tú` or `usted`; code and comments in English. Much existing text predates this rule: bring any text you touch up to it.
 - No semicolons, single quotes, 2-space indent.
 - JSDoc on every function, method, class, property and exported type/constant. Use `@param name - Description.` and `@return Description.` with no types (TS has them). Much existing code predates these rules: bring any code you touch up to these conventions.
 - Use `//` for all other comments, even multi-line ones. `/** */` is only for JSDoc.
 - Accessibility: meet WCAG 2.2 level AA at least. New UI must comply. Much existing UI doesn't yet: fix any accessibility issues in code you touch.
 - Styles live in `src/styles/`, imported from `src/styles/index.css` into cascade layers (`vendor, base, components, utilities`: later layers win whatever the specificity), not next to the components. Custom elements' styles go in `elements/<name>.css`, shared components (buttons, forms, modals...) in `components/`, single-purpose classes in `utilities.css`. Use the custom properties in `variables.css`.
 - Icons are `<arbolado-icon name="<lucide-name>">` (`src/elements/Icon.ts`), sized and colored like the text around them. Only the icons listed in its `icons` map are bundled: add new ones there. Lucide has no brand logos: those (`brand-*`) are paths from Simple Icons.
-- Modals are `<arbolado-modal>` elements (`src/elements/Modal.ts`), opened by `[js-modal-open="<name>"]` buttons. They're modal dialogs (top layer, rest of the page inert): anything that must show over them is a `popover="manual"` shown after them (loader, alerts) or lives inside the dialog (captcha). Opening one adds a history entry so the back button closes it: add URLs to the history with `Arbolado.pushHistory` (it replaces an open modal's entry), not `history.pushState`, and react to back/forward with `arbolado:url/change`, not `popstate`.
+- Modals are `<arbolado-modal>` elements (`src/elements/Modal.ts`), opened by `[js-modal-open="<name>"]` buttons. They're modal dialogs (top layer, rest of the page inert): anything that must show over them is a `popover="manual"` shown after them (loader, captcha, alerts). Alerts must stay on top: call `Arbolado.raiseAlerts()` after showing anything in the top layer. Opening one adds a history entry so the back button closes it: add URLs to the history with `Arbolado.pushHistory` (it replaces an open modal's entry), not `history.pushState`, and react to back/forward with `arbolado:url/change`, not `popstate`.
 
 ## Maintaining this file
 

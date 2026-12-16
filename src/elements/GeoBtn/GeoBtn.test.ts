@@ -45,7 +45,7 @@ const settle = () => new Promise(resolve => setTimeout(resolve))
 describe('GeoBtn', () => {
   /** Fake `navigator.geolocation.getCurrentPosition`. */
   let getCurrentPosition: ReturnType<typeof vi.fn>
-  /** Spy on `window.alert`, which jsdom doesn't implement. */
+  /** Spy on `Arbolado.alert`. */
   let alert: ReturnType<typeof vi.spyOn>
 
   beforeEach(async () => {
@@ -53,7 +53,7 @@ describe('GeoBtn', () => {
     getCurrentPosition = vi.fn()
     Object.defineProperty(navigator, 'geolocation', { value: { getCurrentPosition }, configurable: true })
     vi.stubGlobal('GeolocationPositionError', ERROR_CODES)
-    alert = vi.spyOn(window, 'alert').mockImplementation(() => {})
+    alert = vi.spyOn(window.Arbolado, 'alert')
     vi.spyOn(console, 'warn').mockImplementation(() => {})
   })
 
@@ -80,16 +80,16 @@ describe('GeoBtn', () => {
 
   it.each([
     [ERROR_CODES.PERMISSION_DENIED, 'está desactivado'],
-    [ERROR_CODES.POSITION_UNAVAILABLE, 'Error al acceder'],
-    [ERROR_CODES.TIMEOUT, 'Error al acceder'],
-    [99, 'No es posible determinar'],
+    [ERROR_CODES.POSITION_UNAVAILABLE, 'Tu dispositivo no pudo determinar'],
+    [ERROR_CODES.TIMEOUT, 'tardó demasiado'],
+    [99, 'No se pudo determinar'],
   ])('alerts and emits an error when the browser fails with code %i', async (code, message) => {
     const err = { code, message: 'fail' }
     getCurrentPosition.mockImplementation((_: PositionCallback, reject: PositionErrorCallback) => reject(err as GeolocationPositionError))
     const { click, success, error } = render()
     click()
     await settle()
-    expect(alert).toHaveBeenCalledExactlyOnceWith(expect.stringContaining(message))
+    expect(alert).toHaveBeenCalledExactlyOnceWith('danger', expect.stringContaining(message))
     expect(error).toHaveBeenCalledExactlyOnceWith({ error: err })
     expect(success).not.toHaveBeenCalled()
   })
@@ -128,12 +128,12 @@ describe('GeoBtn', () => {
 
     it.each([
       ['2' as const, 'Configuración'],
-      ['3' as const, 'Error al acceder'],
+      ['3' as const, 'No se pudo determinar'],
     ])('alerts and emits error "%s"', (code, message) => {
       const { click, error } = render()
       click()
       answer({ error: code })
-      expect(alert).toHaveBeenCalledExactlyOnceWith(expect.stringContaining(message))
+      expect(alert).toHaveBeenCalledExactlyOnceWith('danger', expect.stringContaining(message))
       expect(error).toHaveBeenCalledExactlyOnceWith({ error: code })
     })
 

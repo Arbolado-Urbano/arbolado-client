@@ -14,6 +14,13 @@ export default class Captcha extends HTMLElement {
   }
 
   /**
+   * Makes the element a popover, so it covers the viewport from the top layer while the challenge runs.
+   */
+  connectedCallback() {
+    this.setAttribute('popover', 'manual')
+  }
+
+  /**
    * Turnstile site key, from the `VITE_CAPTCHA_KEY` env var.
    *
    * @return The site key, or an empty string if not set.
@@ -28,7 +35,7 @@ export default class Captcha extends HTMLElement {
    * @return Promise that resolves with the captcha token, or rejects if Turnstile fails.
    */
   execute(): Promise<string> {
-    this.classList.add('show')
+    this.show()
     if (!this.rendered) this.render()
     return new Promise((resolve, reject) => {
       /**
@@ -37,7 +44,7 @@ export default class Captcha extends HTMLElement {
        * @param event - The callback event.
        */
       const handleCallback = (event: DocumentEventMap['arbolado:captcha/callback']) => {
-        this.classList.remove('show')
+        this.hide()
         resolve(event.detail.token)
       }
       document.addEventListener('arbolado:captcha/callback', handleCallback, { once: true })
@@ -46,10 +53,27 @@ export default class Captcha extends HTMLElement {
       } catch (error) {
         // No token will come for this request: stop waiting for it
         document.removeEventListener('arbolado:captcha/callback', handleCallback)
-        this.classList.remove('show')
+        this.hide()
         reject(error)
       }
     })
+  }
+
+  /**
+   * Shows the widget over everything but the alerts, which stay on top to be read and closed.
+   */
+  private show() {
+    this.classList.add('show')
+    if (!this.matches(':popover-open')) this.showPopover()
+    window.Arbolado.raiseAlerts()
+  }
+
+  /**
+   * Hides the widget.
+   */
+  private hide() {
+    this.classList.remove('show')
+    if (this.matches(':popover-open')) this.hidePopover()
   }
 
   /**

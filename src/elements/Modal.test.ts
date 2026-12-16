@@ -235,4 +235,27 @@ describe('Modal', () => {
     openBtn.click()
     expect(modal.open).toBe(false)
   })
+
+  it('keeps the alerts inside its dialog while open, the only part of the page that is not inert', () => {
+    const { modal, dialog } = render()
+    window.Arbolado.alert('danger', 'Error', 0)
+    const container = document.querySelector('arbolado-alert')!.parentElement!
+    expect(container.parentElement).toBe(document.body)
+    modal.show()
+    expect(container.parentElement).toBe(dialog)
+    expect(Modal.topDialog).toBe(dialog)
+    modal.hide()
+    expect(container.parentElement).toBe(document.body)
+    expect(Modal.topDialog).toBeUndefined()
+  })
+
+  it('stays open when clicking popovers shown from inside its dialog, like the alerts', () => {
+    const { modal } = render()
+    modal.show()
+    window.Arbolado.alert('danger', 'Error', 0)
+    const close = document.querySelector<HTMLButtonElement>('[js-alert-close]')!
+    close.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }))
+    close.click()
+    expect(modal.open).toBe(true)
+  })
 })

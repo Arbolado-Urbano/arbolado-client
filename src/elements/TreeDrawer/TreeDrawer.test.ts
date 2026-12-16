@@ -372,12 +372,12 @@ describe('TreeDrawer', () => {
   })
 
   describe('errors', () => {
-    it('alerts when the API answers with an error', async () => {
+    it('alerts when the tree does not exist', async () => {
       mockTrees({})
       const alert = vi.spyOn(window.Arbolado, 'alert')
       const drawer = render()
       await drawer.displayTree('1')
-      expect(alert).toHaveBeenCalledWith('danger', 'Ocurrió un error al cargar el árbol')
+      expect(alert).toHaveBeenCalledWith('danger', expect.stringContaining('No encontramos ese árbol'))
       expect(drawer.classList).not.toContain('show')
     })
 
@@ -387,7 +387,7 @@ describe('TreeDrawer', () => {
       const alert = vi.spyOn(window.Arbolado, 'alert')
       const drawer = render()
       await drawer.displayTree('1')
-      expect(alert).toHaveBeenCalledWith('danger', 'Ocurrió un error. Intenta nuevamente más tarde.')
+      expect(alert).toHaveBeenCalledWith('danger', expect.stringContaining('Revisá tu conexión'))
       expect(drawer.classList).not.toContain('show')
     })
   })

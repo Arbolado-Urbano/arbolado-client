@@ -5,10 +5,15 @@ import { DEFAULTS, ICON_PATH } from "./constants/speciesStyles"
 
 import { Filters } from "./types/Filters"
 import { GeoJSONTrees, Trees } from "./types/Tree"
+import Alert from "./elements/Alert/Alert"
 
 type TreeMap = Map<number, Trees[number]>
 
 const SYNC_INTERVAL = 900000 // 15 minutes
+/** Milliseconds before retrying a failed load of the trees, doubled on each failure. */
+const RETRY_DELAY = 10000
+/** Longest wait between retries of a failed load of the trees. */
+const MAX_RETRY_DELAY = 300000 // 5 minutes
 
 export class Datasource {
   private iconImage?: ExpressionSpecification | string
@@ -16,6 +21,12 @@ export class Datasource {
   private _allTrees?: Promise<TreeMap>
   private lastSync?: string
   private intervalId?: number
+  /** Alert telling that the trees failed to load, shown until they load. */
+  private loadErrorAlert?: Alert
+  /** Milliseconds until the next retry of a failed load of the trees. */
+  private retryDelay = RETRY_DELAY
+  /** Timeout of the next retry of a failed load of the trees. */
+  private retryTimeoutId?: number
 
   /**
    * Returns the current tree filters.
@@ -95,7 +106,14 @@ export class Datasource {
   private allTrees = (): Promise<TreeMap> => {
     // Check if we have all trees already loaded in memory
     // Cache the promise so concurrent callers share a single load
-    this._allTrees ??= this.loadAllTrees()
+    if (!this._allTrees) {
+      const load: Promise<TreeMap> = this.loadAllTrees().catch((error) => {
+        // Forget the failed load, so the next call tries again
+        if (this._allTrees === load) this._allTrees = undefined
+        throw error
+      })
+      this._allTrees = load
+    }
     return this._allTrees
   }
 
@@ -136,7 +154,7 @@ export class Datasource {
         this.syncNewTrees()
       } catch (error) {
         console.error(error)
-        window.Arbolado.alert("danger", "Ocurrió un error al cargar el listado de árboles. Intente nuevamente")
+        window.Arbolado.alert('danger', 'No se pudo leer el listado de árboles guardado en este dispositivo. Recargá la página para intentar de nuevo.')
       }
     }
     if (this.intervalId === undefined) {
@@ -174,7 +192,7 @@ export class Datasource {
       }
     } catch (error) {
       console.error(error)
-      window.Arbolado.alert("danger", "Ocurrió un error al actualizar el listado de árboles. Intente nuevamente")
+      window.Arbolado.alert('danger', 'No se pudo actualizar el mapa con los últimos árboles cargados. Se va a volver a intentar en unos minutos.')
     }
   }
 
@@ -223,10 +241,49 @@ export class Datasource {
       } else {
         source.setData(trees)
       }
+      this.handleLoadSuccess()
       return trees
+    } catch (error) {
+      this.handleLoadError()
+      throw error
     } finally {
       window.Arbolado.setLoading(false)
     }
+  }
+
+  /**
+   * Tells that the trees failed to load, and schedules a retry: after a delay that grows with each failure, or as soon
+   * as the connection comes back.
+   */
+  private handleLoadError() {
+    this.loadErrorAlert ??= window.Arbolado.alert('danger', 'No se pudieron cargar los árboles del mapa. Se va a volver a intentar automáticamente.', 0)
+    if (this.retryTimeoutId !== undefined) return
+    this.retryTimeoutId = window.setTimeout(this.retryLoad, this.retryDelay)
+    this.retryDelay = Math.min(this.retryDelay * 2, MAX_RETRY_DELAY)
+    window.addEventListener('online', this.retryLoad)
+  }
+
+  /** Cancels the scheduled retry, if any. */
+  private cancelRetry() {
+    clearTimeout(this.retryTimeoutId)
+    this.retryTimeoutId = undefined
+    window.removeEventListener('online', this.retryLoad)
+  }
+
+  /** Asks the map to load the trees again, after they failed to. */
+  private retryLoad = () => {
+    this.cancelRetry()
+    window.Arbolado.emitEvent(document, 'arbolado:trees/update')
+  }
+
+  /** Replaces the alert of a failed load, if any, with one telling that the trees loaded. */
+  private handleLoadSuccess() {
+    if (!this.loadErrorAlert) return
+    this.cancelRetry()
+    this.retryDelay = RETRY_DELAY
+    this.loadErrorAlert.hide()
+    this.loadErrorAlert = undefined
+    window.Arbolado.alert('success', 'Listo, ya se cargaron los árboles del mapa.')
   }
 
   public addLayers = async (map: MapboxMap, sourceId: string, clusterLayerId: string, clusterCountLayerId: string, iconLayerId: string) => {

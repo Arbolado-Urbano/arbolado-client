@@ -60,6 +60,16 @@ describe('Captcha', () => {
     expect(turnstile.reset).toHaveBeenCalledOnce()
   })
 
+  it('shows as a popover, under the alerts', () => {
+    const captcha = render()
+    expect(captcha.getAttribute('popover')).toBe('manual')
+    const showPopover = vi.spyOn(captcha, 'showPopover')
+    const raiseAlerts = vi.spyOn(window.Arbolado, 'raiseAlerts')
+    captcha.execute()
+    expect(showPopover).toHaveBeenCalledOnce()
+    expect(raiseAlerts).toHaveBeenCalledAfter(showPopover)
+  })
+
   it('rejects execute when Turnstile fails and hides itself', async () => {
     const captcha = render()
     const error = new Error('turnstile failed')
