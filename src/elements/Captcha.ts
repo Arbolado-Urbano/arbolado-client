@@ -103,10 +103,11 @@ export default class Captcha extends HTMLElement {
    * Gets a token to send with the form. If the challenge is still running, shows the loader until it finishes. If it
    * needs the user, points them to it instead: they send the form again once solved.
    *
+   * @param loadingIndicator - Whether to show the loader while waiting. True by default.
    * @return Promise that resolves with the token, or with null if the user has to solve the challenge first. Rejects
    * if the challenge fails or takes too long.
    */
-  async getToken(): Promise<string | null> {
+  async getToken(loadingIndicator = true): Promise<string | null> {
     this.start()
     if (this.token) return this.takeToken()
     if (this.interactive) {
@@ -115,14 +116,14 @@ export default class Captcha extends HTMLElement {
     }
     // Only one call waits at a time: the loader blocks the form while it does
     this.settle(null)
-    window.Arbolado.setLoading(true, Captcha.loadingText)
+    if (loadingIndicator) window.Arbolado.setLoading(true, Captcha.loadingText)
     try {
       return await new Promise<string | null>((resolve, reject) => {
         const timeout = setTimeout(() => this.settle(new Error('Turnstile timed out')), Captcha.timeout)
         this.pending = { resolve, reject, timeout }
       })
     } finally {
-      window.Arbolado.setLoading(false)
+      if (loadingIndicator) window.Arbolado.setLoading(false)
     }
   }
 

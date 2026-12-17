@@ -13,7 +13,7 @@
     "build:staging": "vite build --mode staging",
     "deploy": "scripts/deploy.sh",
     "lint": "oxlint src",
-    "typecheck": "tsc",
+    "typecheck": "tsc && tsc -p tsconfig.sw.json",
     "test": "vitest run",
     "test:watch": "vitest"
   },

@@ -53,6 +53,27 @@ describe('Loader', () => {
     vi.useRealTimers()
   })
 
+  it('shows the progress of an upload while shown', () => {
+    const loader = render()
+    const progress = loader.querySelector('[role=progressbar]') as HTMLElement
+    expect(progress.classList).toContain('d-none')
+    // Ignored while hidden
+    window.Arbolado.emitEvent(document, 'arbolado:loading/progress', { progress: 0.5 })
+    expect(progress.classList).toContain('d-none')
+
+    window.Arbolado.setLoading(true)
+    expect(progress.classList).toContain('d-none')
+    window.Arbolado.emitEvent(document, 'arbolado:loading/progress', { progress: 0.426 })
+    expect(progress.classList).not.toContain('d-none')
+    expect(progress.getAttribute('aria-valuenow')).toBe('43')
+    expect((progress.firstElementChild as HTMLElement).style.width).toBe('43%')
+
+    // Gone for the next task, which may not report progress
+    window.Arbolado.setLoading(false)
+    window.Arbolado.setLoading(true)
+    expect(progress.classList).toContain('d-none')
+  })
+
   it('stays visible until every overlapping task is done', () => {
     const loader = render()
     window.Arbolado.setLoading(true)

@@ -12,6 +12,18 @@
           <div class="progress-bar" js-progress-bar style="width: 0;"></div>
         </div>
         <div class="modal-body">
+          <!-- Trees waiting to be sent, if any. Its captcha reopens the census session when sending them from here -->
+          <arbolado-outbox class="d-none" js-outbox>
+            <arbolado-captcha js-captcha="outbox"></arbolado-captcha>
+          </arbolado-outbox>
+          <!-- Shown instead of the steps when the form opens with a tree left unfinished -->
+          <div class="add-tree-form__draft d-none" js-draft-notice>
+            <p id="add-tree-draft-text" js-draft-text></p>
+            <div class="d-flex flex-wrap gap-2">
+              <button type="button" class="btn btn-primary" aria-describedby="add-tree-draft-text" js-draft-restore>Continuar</button>
+              <button type="button" class="btn btn-outline-dark" aria-describedby="add-tree-draft-text" js-draft-discard>Descartar</button>
+            </div>
+          </div>
           <!-- Paso 1: Datos personales -->
           <form novalidate js-step="id">
             <h5>Datos personales</h5>
@@ -143,7 +155,7 @@
           <!-- Paso 4: Identificación de especie -->
           <form novalidate class="d-none" js-step="species">
             <h5>Identificación de especie (requerido)</h5>
-            <arbolado-tab-group>
+            <arbolado-tab-group js-tabgroup="species">
               <ul class="nav nav-tabs">
                 <li class="nav-item">
                   <button type="button" class="nav-link active" aria-current="page" js-tab-btn="manual">Manual</button>
@@ -203,6 +215,9 @@
                       </div>
                     </div>
                   </div>
+                  <p id="form-identify-offline" class="form-text d-none" js-identify-offline>
+                    Sin conexión no se puede identificar la especie: elegila en "Manual" o esperá a tener conexión.
+                  </p>
                   <div js-auto-species-error class="invalid-feedback" role="alert"></div>
                   <arbolado-captcha js-captcha="species"></arbolado-captcha>
                 </div>
@@ -446,7 +461,11 @@
             <arbolado-captcha js-captcha="submit"></arbolado-captcha>
           </form>
           <form novalidate class="d-none" js-step="end">
-            Gracias!
+            <p js-end-sent>¡Gracias! Ya recibimos el árbol.</p>
+            <p class="d-none" js-end-queued>
+              No se pudo enviar el árbol ahora, así que lo guardamos en este dispositivo. Se va a enviar solo cuando
+              haya conexión, mientras tengas el mapa abierto.
+            </p>
           </form>
         </div>
         <div class="modal-footer">

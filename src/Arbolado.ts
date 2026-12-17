@@ -6,20 +6,58 @@ import { type Species } from './types/Species'
 import Alert, { AlertType } from './elements/Alert/Alert'
 import Modal from './elements/Modal'
 import { Datasource } from './Datasource'
+import { Database, STORE_KEYS, STORE_NAMES } from './Database'
+import Outbox from './Outbox'
 
 type EventDetail<T> = T extends CustomEvent<infer D> ? D : T extends Event ? void : never
 
 type OptionalArg<D> = D extends void ? [] : [data: D]
 
-type fetchOptions = { method?: string, body?: BodyInit, headers?: Headers, loadingIndicator?: boolean }
+/** Options of `Arbolado.fetch` and `Arbolado.fetchAPI`. */
+type fetchOptions = {
+  /** HTTP method, GET by default. */
+  method?: string
+  /** Request body. */
+  body?: BodyInit
+  /** Request headers. */
+  headers?: Headers
+  /** Whether to show the loader while the request runs. True by default. */
+  loadingIndicator?: boolean
+  /** What the loader says while the request runs. */
+  loadingText?: string
+  /** Milliseconds to wait for the response to start arriving before giving up, `Arbolado.FETCH_TIMEOUT` by default. */
+  timeout?: number
+  /** Whether to send and accept cookies, such as the API's census session, `same-origin` by default. */
+  credentials?: RequestCredentials
+}
+
+/** Options of `Arbolado.uploadAPI`. */
+type uploadOptions = {
+  /** HTTP method, POST by default. */
+  method?: string
+  /** Whether to show the loader, with the upload's progress, while the request runs. True by default. */
+  loadingIndicator?: boolean
+  /** What the loader says while the request runs. */
+  loadingText?: string
+  /** Called as the body is sent. */
+  onProgress?: (progress: number) => void
+  /** Whether to send and accept cookies, such as the API's census session. False by default. */
+  withCredentials?: boolean
+}
 
 export default class Arbolado {
+  /** Milliseconds `fetch` waits for a response to start arriving. */
+  static readonly FETCH_TIMEOUT = 30000
+  /** Milliseconds `uploadAPI` waits while the upload makes no progress. */
+  static readonly UPLOAD_STALL_TIMEOUT = 30000
   overlay: HTMLElement
   callOnEsc: Function[] = []
   bodyScrollHide: number = 0
   species?: Species[]
   queryParams: URLSearchParams
   dataSource = new Datasource()
+  /** Trees waiting to be sent. */
+  outbox = new Outbox()
   /** URL last pushed or navigated to, to tell real URL changes from history entries that only modals add. */
   private url = window.location.href
   /** Number of tasks currently loading: the loader stays visible until all of them are done. */
@@ -108,14 +146,108 @@ export default class Arbolado {
     this.emitEvent(document, 'arbolado:url/change')
   }
 
+  /**
+   * Fetches a URL, giving up if the response doesn't start arriving in time: a dropped or very slow connection can
+   * leave a request waiting for minutes. Reading the body isn't time-limited, so big responses can still arrive slowly.
+   *
+   * @param url - URL to fetch.
+   * @param options - Request options.
+   * @return The response. Rejects with a `TimeoutError` DOMException when it times out (see `isTimeout`).
+   */
   fetch = async (url: string, options?: fetchOptions) => {
-    const { method, body, headers, loadingIndicator = true } = { ...options }
-    if (loadingIndicator) this.setLoading(true)
+    const { method, body, headers, loadingIndicator = true, loadingText, timeout = Arbolado.FETCH_TIMEOUT, credentials } = { ...options }
+    if (loadingIndicator) this.setLoading(true, loadingText)
+    const controller = new AbortController()
+    const timer = setTimeout(() => controller.abort(new DOMException('The request timed out', 'TimeoutError')), timeout)
     try {
-      return await fetch(url, { method, headers, body })
+      return await fetch(url, { method, headers, body, credentials, signal: controller.signal })
     } finally {
+      clearTimeout(timer)
       if (loadingIndicator) this.setLoading(false)
     }
+  }
+
+  /**
+   * Sends a body to the API, reporting its progress: the loader shows it as a progress bar. Meant for requests with
+   * photos, which take long to send on a slow connection. Gives up if the upload stalls, or if the server then takes
+   * too long to answer.
+   *
+   * @param path - API path, e.g. `/arboles`.
+   * @param body - Body to send.
+   * @param options - Request options.
+   * @return The response. Rejects with a TypeError if the connection fails, or with a `TimeoutError` DOMException
+   * when it times out (see `isTimeout`).
+   */
+  uploadAPI = (path: string, body: FormData, options?: uploadOptions) => {
+    const { method = 'POST', loadingIndicator = true, loadingText, onProgress, withCredentials = false } = { ...options }
+    if (loadingIndicator) this.setLoading(true, loadingText)
+    return new Promise<Response>((resolve, reject) => {
+      const xhr = new XMLHttpRequest()
+      let timer: ReturnType<typeof setTimeout> | undefined
+      /**
+       * Restarts the countdown after which the request is given up.
+       *
+       * @param ms - Milliseconds without any progress before giving up.
+       */
+      const restartTimer = (ms: number) => {
+        clearTimeout(timer)
+        timer = setTimeout(() => {
+          xhr.abort()
+          reject(new DOMException('The request timed out', 'TimeoutError'))
+        }, ms)
+      }
+      /**
+       * Reports how much of the body was sent.
+       *
+       * @param progress - Fraction of the body sent, from 0 to 1.
+       */
+      const report = (progress: number) => {
+        onProgress?.(progress)
+        if (loadingIndicator) this.emitEvent(document, 'arbolado:loading/progress', { progress })
+      }
+      xhr.open(method, `${import.meta.env.VITE_API_URL}${path}`)
+      xhr.setRequestHeader('Accept', 'application/json')
+      xhr.responseType = 'blob'
+      xhr.withCredentials = withCredentials
+      xhr.upload.addEventListener('progress', (event) => {
+        restartTimer(Arbolado.UPLOAD_STALL_TIMEOUT)
+        if (event.lengthComputable && event.total > 0) report(event.loaded / event.total)
+      })
+      // Once sent, the server may take a while to process the photos before answering
+      xhr.upload.addEventListener('load', () => {
+        report(1)
+        restartTimer(Arbolado.FETCH_TIMEOUT * 2)
+      })
+      xhr.addEventListener('progress', () => restartTimer(Arbolado.FETCH_TIMEOUT))
+      xhr.addEventListener('load', () => {
+        const headers = new Headers()
+        for (const line of xhr.getAllResponseHeaders().trim().split(/[\r\n]+/)) {
+          const separator = line.indexOf(':')
+          if (separator > 0) headers.append(line.slice(0, separator).trim(), line.slice(separator + 1).trim())
+        }
+        // These statuses can't have a body
+        const responseBody = [101, 204, 205, 304].includes(xhr.status) ? null : xhr.response
+        resolve(new Response(responseBody, { status: xhr.status, statusText: xhr.statusText, headers }))
+      })
+      xhr.addEventListener('error', () => reject(new TypeError('Network request failed')))
+      xhr.addEventListener('loadend', () => {
+        clearTimeout(timer)
+        if (loadingIndicator) this.setLoading(false)
+      })
+      restartTimer(Arbolado.UPLOAD_STALL_TIMEOUT)
+      report(0)
+      xhr.send(body)
+    })
+  }
+
+  /**
+   * Tells whether an error is a request that timed out, as thrown by `fetch` and `uploadAPI`.
+   *
+   * @param error - Error thrown by the request.
+   * @return Whether it timed out.
+   */
+  static isTimeout(error: unknown) {
+    return error instanceof DOMException && error.name === 'TimeoutError'
   }
 
   fetchAPI = async (path: string, options?: fetchOptions) => {
@@ -127,18 +259,34 @@ export default class Arbolado {
     return await this.fetch(`${import.meta.env.VITE_API_URL}${path}`, fetchOptions)
   }
 
+  /**
+   * Loads the species list from the API, keeping a copy on the device. Without a connection, or if the API fails, the
+   * copy is used instead, so trees can be added offline. Emits `arbolado:species/loaded` once loaded.
+   */
   loadSpecies = async () => {
     this.setLoading(true)
-    try {
-      const response = await this.fetchAPI('/especies', { loadingIndicator: false })
-      if (!response.ok) throw new Error(await response.text())
-      const species: Species[] | undefined = await response.json()
-      this.species = species?.filter(species => !!species.url && !!species.nombre_cientifico) ?? []
-      this.emitEvent(document, 'arbolado:species/loaded')
-    } catch (error) {
-      this.alert('danger', 'No se pudo cargar el listado de especies. Recargá la página para intentar de nuevo.')
-      console.error(error)
+    let species: Species[] | undefined
+    let error: unknown
+    // Offline the request would only fail, maybe after the whole timeout
+    if (navigator.onLine) {
+      try {
+        const response = await this.fetchAPI('/especies', { loadingIndicator: false })
+        if (!response.ok) throw new Error(await response.text())
+        const list: Species[] | undefined = await response.json()
+        species = list?.filter(species => !!species.url && !!species.nombre_cientifico) ?? []
+        Database.put(STORE_NAMES.meta, species, STORE_KEYS.meta.species).catch(console.error)
+      } catch (fetchError) {
+        error = fetchError
+      }
     }
+    if (!species) species = await Database.get<Species[]>(STORE_NAMES.meta, STORE_KEYS.meta.species).catch(() => undefined)
+    if (species) {
+      this.species = species
+      this.emitEvent(document, 'arbolado:species/loaded')
+    } else {
+      this.alert('danger', 'No se pudo cargar el listado de especies. Recargá la página para intentar de nuevo.')
+    }
+    if (error) console.error(error)
     this.setLoading(false)
   }
 

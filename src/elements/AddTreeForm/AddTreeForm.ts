@@ -2,8 +2,12 @@ import AddTreeFormTemplate from './AddTreeForm.html?raw'
 import SpeciesImageTemplate from './SpeciesImage.html?raw'
 import ImagePreviewTemplate from './ImagePreview.html?raw'
 
+import Arbolado from '../../Arbolado'
+import { Database, STORE_KEYS, STORE_NAMES } from '../../Database'
+import { type PendingTree } from '../../Outbox'
 import PlantNetResponse from '../../types/PlantNetResponse'
 import { Source } from '../../types/Source'
+import { type Species } from '../../types/Species'
 
 import { EMPTY_PLANTER_URL } from '../../constants/emptyPlanter'
 
@@ -29,15 +33,56 @@ type Field = {
   feedback?: HTMLElement | null
 }
 
+/**
+ * A tree left unfinished, saved as it's filled so it can be continued if the page is closed (or the browser kills it,
+ * as phones do with tabs in the background). Its photos are saved apart, in a `DraftPhotos`.
+ */
+type Draft = {
+  /** When it was last saved, in milliseconds since the epoch. */
+  savedAt: number
+  /** Step the user was on. */
+  step: StepLabel
+  /** Tab of the ID step: email or census code. */
+  personalTab: string
+  /** Whether the ID step's data was kept: only if the user chose to remember it, otherwise it's asked for again. */
+  personalData: boolean
+  /** Slug of the census code's census. */
+  censusSlug?: string
+  /** Where the location map starts. */
+  mapCenter: { lat: number, lng: number }
+  /** The steps' fields, as `[name, value]` pairs like FormData's: checkboxes and radio buttons only when checked. */
+  fields: [string, string][]
+  /** Chosen location, as "lat,lng". */
+  coordinates: string | null
+  /** Tab of the species step: manual or automatic. */
+  speciesTab: string
+  /** Species chosen from the list: null if none, undefined for one that isn't on it. */
+  species: Species | null | undefined
+  /** Automatically identified species: what the field shows, and its scientific name. */
+  autoSpecies: { label: string, name?: string }
+}
+
+/** Photos of a draft. */
+type DraftPhotos = {
+  /** Photos of the tree. */
+  images: File[]
+  /** Photos for identifying the species, with what each shows. */
+  speciesImages: { image: File, type: ImageType }[]
+}
+
 /** Multi-step form for adding a tree, shown in a modal. */
 export default class AddTreeForm extends HTMLElement {
   private static readonly defaultMapCenter = { lat: -34.618, lng: -58.44 } // BsAs
   /** Error shown when the species could not be identified automatically. */
   private static readonly autoSpeciesErrorText = 'No se pudo identificar la especie de forma automática. Intentá nuevamente con otras fotos o seleccioná la especie de forma manual.'
+  /** Error shown when trying to identify the species without a connection. */
+  private static readonly identifyOfflineText = 'Sin conexión no se puede identificar la especie. Elegila en "Manual" o esperá a tener conexión para identificarla.'
   /** Alert shown when the captcha fails. */
   private static readonly captchaErrorText = 'No se pudo verificar que no seas un robot. Recargá la página e intentá de nuevo.'
   /** Alert shown when the API can't be reached. */
   private static readonly connectionErrorText = 'No se pudo conectar con el servidor. Revisá tu conexión a internet e intentá de nuevo.'
+  /** Alert shown when a request to the API times out. */
+  private static readonly timeoutErrorText = 'La conexión está muy lenta y no se pudo completar el envío. Intentá de nuevo cuando tengas mejor señal.'
   /** Alert shown when the API fails to validate a census code. */
   private static readonly codeServerErrorText = 'No se pudo validar tu código por un error del servidor. Intentá de nuevo en unos minutos.'
   private step: Step = { index: 0, label: 'id' }
@@ -59,6 +104,8 @@ export default class AddTreeForm extends HTMLElement {
   private progress!: { wrapper: HTMLElement, bar: HTMLElement }
   /** Button that identifies the species from the photos. */
   private identifyBtn!: HTMLButtonElement
+  /** Note telling that the species can't be identified without a connection. */
+  private identifyOfflineNote!: HTMLElement
   /** Species dropdown. */
   private speciesSelect!: SpeciesSelect
   /** Wrapper of the free-text species input. */
@@ -68,7 +115,7 @@ export default class AddTreeForm extends HTMLElement {
   /** Tree location input. */
   private geoInput!: GeoInput
   /** Captchas, by the request they protect: validating the census code, identifying the species and sending the tree. */
-  private captchas!: Record<'code' | 'species' | 'submit', Captcha>
+  private captchas!: Record<'code' | 'species' | 'submit' | 'outbox', Captcha>
   /** Contributor email input. */
   private emailInput!: HTMLInputElement
   /** Contributor name input. */
@@ -81,6 +128,10 @@ export default class AddTreeForm extends HTMLElement {
   private censusEmailError!: HTMLDivElement
   /** "Remember my data" checkbox. */
   private rememberInput!: HTMLInputElement
+  /** End step's text when the tree was sent. */
+  private endSentText!: HTMLElement
+  /** End step's text when the tree was kept to be sent later. */
+  private endQueuedText!: HTMLElement
   /** Species photos input, for identification. */
   private speciesImagesInput!: HTMLInputElement
   /** Species photos camera input, for identification. */
@@ -105,6 +156,24 @@ export default class AddTreeForm extends HTMLElement {
   private modal!: Modal
   /** Tabs to switch between email and census code. */
   private personalDataTabGroup!: TabGroup
+  /** Tabs to switch between choosing the species and identifying it. */
+  private speciesTabGroup!: TabGroup
+  /** Notice offering to continue a tree left unfinished, shown instead of the steps. */
+  private draftNotice!: HTMLElement
+  /** The notice's text. */
+  private draftText!: HTMLElement
+  /** The notice's "continue" button. */
+  private draftRestoreBtn!: HTMLButtonElement
+  /** Whether the saved draft was looked for: only once per page load, as later it's the one being filled. */
+  private draftChecked = false
+  /** The submission in progress, if any: a second tap on "send" would add the tree twice. */
+  private submission?: Promise<void>
+  /** Pending draft saves and deletions, run in order so that an old save can't land after a newer one. */
+  private draftQueue: Promise<unknown> = Promise.resolve()
+  /** Saved draft offered by the notice, until the user chooses. */
+  private offeredDraft?: { draft: Draft, photos?: DraftPhotos }
+  /** Step of a continued draft to go to once the ID step, shown to ask for the data left out of it, is done. */
+  private resumeStep?: number
   private mapCenter = AddTreeForm.defaultMapCenter
   private censusSlug: string | undefined
   /** Coordinates of the last tree successfully submitted, used to center the map on the next submission */
@@ -121,6 +190,7 @@ export default class AddTreeForm extends HTMLElement {
     this.reset = this.reset.bind(this)
     this.submit = this.submit.bind(this)
     this.identifySpecies = this.identifySpecies.bind(this)
+    this.updateIdentifyAvailability = this.updateIdentifyAvailability.bind(this)
     this.goToFirstStep = this.goToFirstStep.bind(this)
   }
 
@@ -136,7 +206,12 @@ export default class AddTreeForm extends HTMLElement {
       code: this.querySelector('[js-captcha=code]') as Captcha,
       species: this.querySelector('[js-captcha=species]') as Captcha,
       submit: this.querySelector('[js-captcha=submit]') as Captcha,
+      outbox: this.querySelector('[js-captcha=outbox]') as Captcha,
     }
+    // The outbox sends trees in the background too: it uses the captcha in view, if any
+    window.Arbolado.outbox.captchaToken = (loadingIndicator) => this.captchaInView().getToken(loadingIndicator)
+    this.endSentText = this.querySelector('[js-end-sent]') as HTMLElement
+    this.endQueuedText = this.querySelector('[js-end-queued]') as HTMLElement
     this.submitBtn = this.querySelector('[js-submit-btn]') as HTMLButtonElement
     this.nextBtn = this.querySelector('[js-next-btn]') as HTMLButtonElement
     this.prevBtn = this.querySelector('[js-prev-btn]') as HTMLButtonElement
@@ -162,6 +237,7 @@ export default class AddTreeForm extends HTMLElement {
     this.rememberInput = this.querySelector('[js-input=remember]') as HTMLInputElement
     this.speciesAutoInput = this.querySelector('[js-auto-species-input]') as HTMLInputElement
     this.speciesAutoError = this.querySelector('[js-auto-species-error]') as HTMLDivElement
+    this.identifyOfflineNote = this.querySelector('[js-identify-offline]') as HTMLElement
     this.steps = {
       id: this.querySelector('[js-step=id]') as HTMLFormElement,
       data: this.querySelector('[js-step=data]') as HTMLFormElement,
@@ -174,12 +250,20 @@ export default class AddTreeForm extends HTMLElement {
     // Error messages get an id, so fields can point to them with aria-describedby
     this.querySelectorAll('.invalid-feedback:not([id])').forEach((feedback, index) => { feedback.id = `add-tree-error-${index}` })
     this.personalDataTabGroup = this.querySelector('[js-tabgroup=personal-data]') as TabGroup
+    this.speciesTabGroup = this.querySelector('[js-tabgroup=species]') as TabGroup
+    this.draftNotice = this.querySelector('[js-draft-notice]') as HTMLElement
+    this.draftText = this.querySelector('[js-draft-text]') as HTMLElement
+    this.draftRestoreBtn = this.querySelector('[js-draft-restore]') as HTMLButtonElement
     this.modal = this.querySelector('[js-modal]') as Modal
 
     this.nextBtn.addEventListener('click', async () => await this.goStep(this.step.index + 1))
     this.prevBtn.addEventListener('click', async () => await this.goStep(this.step.index - 1))
     this.resetBtn.addEventListener('click', async () => await this.reset())
     this.identifyBtn.addEventListener('click', this.identifySpecies)
+    // Identifying needs the API: tell so while offline
+    window.addEventListener('online', this.updateIdentifyAvailability)
+    window.addEventListener('offline', this.updateIdentifyAvailability)
+    this.updateIdentifyAvailability()
 
     // Display the manual species text input when no speices is selected on the species selection dropdown
     this.speciesSelect.addEventListener('arbolado:species/change', (event) => {
@@ -221,7 +305,10 @@ export default class AddTreeForm extends HTMLElement {
     this.imagesInput.addEventListener('change', () => this.processImages(this.imagesInput))
     this.imagesCameraInput.addEventListener('change', () => this.processImages(this.imagesCameraInput))
 
-    this.submitBtn.addEventListener('click', () => this.submit())
+    this.submitBtn.addEventListener('click', () => {
+      if (this.submission) return
+      this.submission = this.submit().finally(() => { this.submission = undefined })
+    })
 
     // Once a step was validated, keep its fields' aria-invalid in step with what's shown while they're corrected.
     // Deferred: the custom inputs' own listeners, which clear their .is-invalid, may run after this one
@@ -232,13 +319,33 @@ export default class AddTreeForm extends HTMLElement {
     for (const stepForm of Object.values(this.steps)) {
       stepForm.addEventListener('input', refreshInvalid)
       stepForm.addEventListener('change', refreshInvalid)
+      stepForm.addEventListener('change', () => this.saveDraft())
     }
     this.geoInput.addEventListener('change', refreshInvalid)
     this.speciesSelect.addEventListener('arbolado:species/change', refreshInvalid)
+    this.geoInput.addEventListener('change', () => this.saveDraft())
+    this.speciesSelect.addEventListener('arbolado:species/change', () => this.saveDraft())
+    // Text fields only change when they lose the focus: save what's typed when the page is hidden too, as it may be
+    // closed then (e.g. switching apps, or opening the camera)
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'hidden') this.saveDraft()
+    })
+    this.modal.addEventListener('arbolado:modal/close', () => this.saveDraft())
 
     this.modal.addEventListener('arbolado:modal/open', async () => {
-      if (this.step.index === 0) await this.goToFirstStep()
+      if (this.step.index !== 0 || !this.draftNotice.classList.contains('d-none')) return
+      if (!this.draftChecked) {
+        this.draftChecked = true
+        const saved = await this.loadDraft()
+        if (saved) {
+          this.offerDraft(saved.draft, saved.photos)
+          return
+        }
+      }
+      await this.goToFirstStep()
     })
+    this.draftRestoreBtn.addEventListener('click', () => this.closeDraftNotice(true))
+    this.querySelector('[js-draft-discard]')!.addEventListener('click', () => this.closeDraftNotice(false))
     // Tab events don't bubble: listen in the capture phase
     this.addEventListener('arbolado:tab/open', () => this.startVisibleCaptchas(), { capture: true })
 
@@ -326,21 +433,19 @@ export default class AddTreeForm extends HTMLElement {
   private async goStep(index: number, skipCodeValidation?: boolean) {
     if ((index >= STEP_LABELS.length) || (index < 0)) return
     if ((index > this.step.index) && (!this.isValidCurrentStep())) return
-    if (this.step.label === 'id') {
+    if (this.step.label === 'id' && index > this.step.index) {
       if (this.personalDataTabGroup.currentTab() === 'code') {
         // If we're moving on from the ID step and the user used a code => validate it
         if (!skipCodeValidation) {
           const token = await this.captchaToken(this.captchas.code)
           if (!token) return
-          const body = new FormData()
-          body.set('captcha', token)
-          body.set('code', this.codeInput.value)
           let response
           try {
-            response = await window.Arbolado.fetchAPI('/usuarios', { method: 'POST', body })
+            // Opens the census session the trees are sent with
+            response = await window.Arbolado.outbox.validateCode(this.codeInput.value, token, this.rememberInput.checked)
           } catch (error) {
             console.error(error)
-            window.Arbolado.alert('danger', AddTreeForm.connectionErrorText)
+            window.Arbolado.alert('danger', AddTreeForm.requestErrorText(error))
             return
           }
           if (!response.ok) {
@@ -373,6 +478,8 @@ export default class AddTreeForm extends HTMLElement {
       }
       this.censusEmailError.classList.add('d-none')
       this.rememberData()
+      if (this.resumeStep !== undefined && index > this.step.index) index = this.resumeStep
+      this.resumeStep = undefined
     }
     // If the user is not a censist then the images step will be skipped
     if (index === STEP_LABELS.indexOf('images') && this.personalDataTabGroup.currentTab() !== 'code') {
@@ -405,6 +512,212 @@ export default class AddTreeForm extends HTMLElement {
     window.Arbolado.emitEvent(this, 'arbolado:form/step', { current: this.step, previous })
     this.updateProgress()
     this.startVisibleCaptchas()
+    this.saveDraft()
+  }
+
+  /**
+   * Values of the fields of some steps, as `[name, value]` pairs. Photos are left out: they're kept apart.
+   *
+   * @param stepForms - The steps' forms.
+   * @return The fields' names and values.
+   */
+  private fieldValues(stepForms: HTMLFormElement[]) {
+    const fields: [string, string][] = []
+    for (const stepForm of stepForms) {
+      for (const [name, value] of new FormData(stepForm)) {
+        if (typeof value === 'string') fields.push([name, value])
+      }
+    }
+    return fields
+  }
+
+  /**
+   * Whether anything about the tree was filled in, beyond who adds it: otherwise there's nothing worth continuing.
+   *
+   * @return Whether there's something to save.
+   */
+  private hasProgress() {
+    if (this.geoInput.value || this.selectedImages.length || this.selectedSpeciesImages.length) return true
+    if (this.speciesSelect.value !== null || this.speciesAutoInput.value) return true
+    const treeSteps = STEP_LABELS.filter((label) => label !== 'id').map((label) => this.steps[label])
+    return this.fieldValues(treeSteps).some(([, value]) => value !== '')
+  }
+
+  /**
+   * Queues an operation on the saved draft, after the ones pending. Failures are only logged: the draft is a backup,
+   * and the form works without it.
+   *
+   * @param operation - The operation.
+   * @return Promise that resolves when it's done.
+   */
+  private queueDraftOperation(operation: () => Promise<unknown>) {
+    this.draftQueue = this.draftQueue.then(operation).catch((error) => console.error(error))
+    return this.draftQueue
+  }
+
+  /**
+   * Saves the tree being added, if there's anything to save, so it can be continued later. Not while on the ID step
+   * or once sent.
+   *
+   * @param photos - Whether to save the photos too: they only need it when they change.
+   */
+  private saveDraft(photos = false) {
+    if (this.step.index === 0 || this.step.label === 'end' || !this.draftNotice.classList.contains('d-none')) return
+    if (!this.hasProgress()) {
+      this.deleteDraft()
+      return
+    }
+    // Who adds the tree is only kept if the user chose to remember it: the device may be shared
+    const personalData = this.rememberInput.checked
+    const stepForms = STEP_LABELS.filter((label) => personalData || label !== 'id').map((label) => this.steps[label])
+    const draft: Draft = {
+      savedAt: Date.now(),
+      step: this.step.label,
+      personalTab: this.personalDataTabGroup.currentTab() ?? 'email',
+      personalData,
+      censusSlug: personalData ? this.censusSlug : undefined,
+      mapCenter: this.mapCenter,
+      fields: this.fieldValues(stepForms),
+      coordinates: this.geoInput.value,
+      speciesTab: this.speciesTabGroup.currentTab() ?? 'manual',
+      species: this.speciesSelect.value,
+      autoSpecies: { label: this.speciesAutoInput.value, name: this.selectedSpecies },
+    }
+    const draftPhotos: DraftPhotos = {
+      images: [...this.selectedImages],
+      speciesImages: this.selectedSpeciesImages.map((speciesImage) => ({ ...speciesImage })),
+    }
+    this.queueDraftOperation(async () => {
+      await Database.put(STORE_NAMES.drafts, draft, STORE_KEYS.drafts.addTree)
+      if (photos) await Database.put(STORE_NAMES.drafts, draftPhotos, STORE_KEYS.drafts.addTreePhotos)
+    })
+  }
+
+  /**
+   * Deletes the saved draft, if any.
+   *
+   * @return Promise that resolves when it's deleted.
+   */
+  private deleteDraft() {
+    return this.queueDraftOperation(() => Promise.all([
+      Database.delete(STORE_NAMES.drafts, STORE_KEYS.drafts.addTree),
+      Database.delete(STORE_NAMES.drafts, STORE_KEYS.drafts.addTreePhotos),
+    ]))
+  }
+
+  /**
+   * Reads the saved draft, if any.
+   *
+   * @return The draft and its photos, or undefined if there's none or it can't be read.
+   */
+  private async loadDraft() {
+    try {
+      await this.draftQueue
+      const draft = await Database.get<Draft>(STORE_NAMES.drafts, STORE_KEYS.drafts.addTree)
+      if (!draft) return
+      const photos = await Database.get<DraftPhotos>(STORE_NAMES.drafts, STORE_KEYS.drafts.addTreePhotos)
+      return { draft, photos }
+    } catch (error) {
+      console.error(error)
+    }
+  }
+
+  /**
+   * Offers to continue a saved draft, showing the notice instead of the steps.
+   *
+   * @param draft - The draft.
+   * @param photos - Its photos.
+   */
+  private offerDraft(draft: Draft, photos?: DraftPhotos) {
+    this.offeredDraft = { draft, photos }
+    const savedAt = new Date(draft.savedAt)
+    const date = savedAt.toLocaleDateString('es-AR', { day: 'numeric', month: 'long' })
+    const time = savedAt.toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
+    const personalDataText = draft.personalData ? '' : ' Vas a tener que volver a ingresar tus datos.'
+    this.draftText.textContent = `Tenés un árbol sin terminar, guardado el ${date} a las ${time}.${personalDataText} ¿Querés continuarlo?`
+    STEP_LABELS.forEach((label) => this.steps[label].classList.add('d-none'))
+    this.nextBtn.classList.add('d-none')
+    this.prevBtn.classList.add('d-none')
+    this.draftNotice.classList.remove('d-none')
+    this.draftRestoreBtn.focus()
+  }
+
+  /**
+   * Hides the draft notice, continuing the draft or discarding it, and moves the focus to the step then shown.
+   *
+   * @param restore - Whether to continue the draft (true) or discard it (false).
+   */
+  private async closeDraftNotice(restore: boolean) {
+    const offered = this.offeredDraft
+    this.offeredDraft = undefined
+    this.draftNotice.classList.add('d-none')
+    // The button pressed is gone: keep the focus in the dialog
+    this.querySelector<HTMLElement>('[js-dialog]')?.focus()
+    if (restore && offered) {
+      await this.restoreDraft(offered.draft, offered.photos)
+    } else {
+      // Queued before anything the new start saves: no need to wait for it
+      this.deleteDraft()
+      await this.goToFirstStep()
+    }
+  }
+
+  /**
+   * Fills the form with a saved draft and goes to the step it was on.
+   *
+   * @param draft - The draft.
+   * @param photos - Its photos.
+   */
+  private async restoreDraft(draft: Draft, photos?: DraftPhotos) {
+    this.personalDataTabGroup.show(draft.personalTab)
+    this.speciesTabGroup.show(draft.speciesTab)
+    this.restoreFields(draft.fields)
+    this.censusSlug = draft.censusSlug
+    this.mapCenter = draft.mapCenter
+    this.speciesSelect.setValue(draft.species)
+    this.speciesAutoInput.value = draft.autoSpecies.label
+    this.selectedSpecies = draft.autoSpecies.name
+    if (draft.coordinates) {
+      const [lat, lng] = draft.coordinates.split(',').map(Number)
+      this.geoInput.setValue({ lat, lng })
+    }
+    if (photos) {
+      this.selectedImages = photos.images
+      this.selectedSpeciesImages = photos.speciesImages
+      this.setSpeciesImagesDisabled(this.selectedSpeciesImages.length >= 5)
+      this.renderImages()
+      this.renderSpeciesImages()
+    }
+    if (draft.personalData) {
+      // The code was validated when the draft was started
+      await this.goStep(STEP_LABELS.indexOf(draft.step), true)
+    } else {
+      // Ask again for who adds the tree, then go on where the user left
+      this.resumeStep = STEP_LABELS.indexOf(draft.step)
+      await this.goStep(0)
+    }
+  }
+
+  /**
+   * Sets the steps' fields to saved values, leaving empty those without one. Checkboxes are clicked, so that their listeners run (e.g. the empty planter
+   * switch disables the species list).
+   *
+   * @param fields - The fields' names and values, as `[name, value]` pairs.
+   */
+  private restoreFields(fields: [string, string][]) {
+    for (const stepForm of Object.values(this.steps)) {
+      const inputs = stepForm.querySelectorAll<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>('input[name], textarea[name], select[name]')
+      for (const input of inputs) {
+        if (input.type === 'file' || input.disabled) continue
+        if (input instanceof HTMLInputElement && (input.type === 'checkbox' || input.type === 'radio')) {
+          const checked = fields.some(([name, value]) => name === input.name && value === input.value)
+          if (input.type === 'checkbox' && input.checked !== checked) input.click()
+          else input.checked = checked
+        } else {
+          input.value = fields.find(([name]) => name === input.name)?.[1] ?? ''
+        }
+      }
+    }
   }
 
   /**
@@ -416,6 +729,17 @@ export default class AddTreeForm extends HTMLElement {
     for (const captcha of Object.values(this.captchas)) {
       if (!captcha.closest('.d-none')) captcha.start()
     }
+  }
+
+  /**
+   * The captcha the user can see, where they can solve a challenge: one in the open form's current step or in its
+   * pending trees. With the form closed, the submit one: it runs, but a challenge waits until the form is opened.
+   *
+   * @return The captcha.
+   */
+  private captchaInView() {
+    const inView = this.modal.open ? Object.values(this.captchas).find((captcha) => !captcha.closest('.d-none')) : undefined
+    return inView ?? this.captchas.submit
   }
 
   /**
@@ -498,6 +822,21 @@ export default class AddTreeForm extends HTMLElement {
   }
 
   /**
+   * Adds or removes one of the ids an element's aria-describedby points to, keeping the others.
+   *
+   * @param target - The described element.
+   * @param id - The describing element's id.
+   * @param add - Whether to add it (true) or remove it (false).
+   */
+  private static toggleDescription(target: HTMLElement, id: string, add: boolean) {
+    const describedBy = new Set(target.getAttribute('aria-describedby')?.split(' ').filter(Boolean))
+    if (add) describedBy.add(id)
+    else describedBy.delete(id)
+    if (describedBy.size) target.setAttribute('aria-describedby', [...describedBy].join(' '))
+    else target.removeAttribute('aria-describedby')
+  }
+
+  /**
    * Sets aria-invalid on a step's fields and links the invalid ones to their error message.
    *
    * @param stepForm - The step's form.
@@ -510,13 +849,7 @@ export default class AddTreeForm extends HTMLElement {
       const isInvalid = invalid && !clear
       if (isInvalid) target.setAttribute('aria-invalid', 'true')
       else target.removeAttribute('aria-invalid')
-      if (feedback) {
-        const describedBy = new Set(target.getAttribute('aria-describedby')?.split(' ').filter(Boolean))
-        if (isInvalid) describedBy.add(feedback.id)
-        else describedBy.delete(feedback.id)
-        if (describedBy.size) target.setAttribute('aria-describedby', [...describedBy].join(' '))
-        else target.removeAttribute('aria-describedby')
-      }
+      if (feedback) AddTreeForm.toggleDescription(target, feedback.id, isInvalid)
       if (isInvalid && !target.closest('.d-none')) invalidTargets.push(target)
     }
     return invalidTargets
@@ -605,6 +938,7 @@ export default class AddTreeForm extends HTMLElement {
     input.value = ''
     if (this.selectedSpeciesImages.length >= 5) this.setSpeciesImagesDisabled(true)
     this.renderSpeciesImages()
+    this.saveDraft(true)
     // With photos, a pending "choose photos" error now belongs to the "identify" button
     this.markFields(this.steps.species)
   }
@@ -619,6 +953,7 @@ export default class AddTreeForm extends HTMLElement {
     this.speciesImagesCameraInput.toggleAttribute('disabled', disabled)
   }
 
+  /** Shows the species photos, each with what it shows and a button to remove it. */
   private renderSpeciesImages() {
     this.speciesImagesPreviews.innerHTML = ''
     for (let index = 0; index < this.selectedSpeciesImages.length; index++) {
@@ -627,21 +962,25 @@ export default class AddTreeForm extends HTMLElement {
       const speciesImageWrapper = window.Arbolado.loadTemplate(SpeciesImageTemplate) as HTMLLIElement
       const speciesImage = speciesImageWrapper.querySelector('[js-species-image]') as HTMLImageElement
       speciesImage.src = URL.createObjectURL(imageFile)
-      speciesImageWrapper.querySelector(`[id='image-type-${selectedImage.type}']`)?.setAttribute('checked', 'checked')
-      for (const type of ['leaf', 'flower', 'fruit', 'bark', 'auto']) {
-        const imageTypeInput = speciesImageWrapper.querySelector(`[id='image-type-${type}']`)
-        imageTypeInput?.setAttribute('name', `image-type-${index}`)
-        imageTypeInput?.setAttribute('id', `image-type-${type}-${index}`)
-        speciesImageWrapper.querySelector(`[for='image-type-${type}']`)?.setAttribute('for', `image-type-${type}-${index}`)
-        speciesImageWrapper.querySelectorAll('input').forEach((typeInput) => typeInput.addEventListener('change', () => {
-          const selectedType = document.querySelector(`[js-input='image-type-${index}']:checked`) as HTMLInputElement
-          selectedImage.type = selectedType.value as ImageType
-        }))
+      speciesImageWrapper.querySelector('[js-image-types]')?.setAttribute('aria-label', `Qué muestra la foto ${index + 1}`)
+      // Each photo gets its own radio group, and IDs for the labels
+      for (const typeInput of speciesImageWrapper.querySelectorAll<HTMLInputElement>('input[type=radio]')) {
+        const id = `image-type-${typeInput.value}-${index}`
+        speciesImageWrapper.querySelector(`[for='${typeInput.id}']`)?.setAttribute('for', id)
+        typeInput.id = id
+        typeInput.name = `image-type-${index}`
+        typeInput.checked = typeInput.value === selectedImage.type
+        typeInput.addEventListener('change', () => {
+          if (!typeInput.checked) return
+          selectedImage.type = typeInput.value as ImageType
+          this.saveDraft(true)
+        })
       }
       speciesImageWrapper.querySelector('[js-remove]')?.addEventListener('click', () => {
         this.selectedSpeciesImages.splice(index, 1)
         this.setSpeciesImagesDisabled(false)
         this.renderSpeciesImages()
+        this.saveDraft(true)
       })
       this.speciesImagesPreviews.append(speciesImageWrapper)
     }
@@ -654,6 +993,7 @@ export default class AddTreeForm extends HTMLElement {
     // Clear the input so the same file can be selected again and new selections add to the existing ones
     input.value = ''
     this.renderImages()
+    this.saveDraft(true)
   }
 
   private renderImages() {
@@ -666,6 +1006,7 @@ export default class AddTreeForm extends HTMLElement {
       imageWrapper.querySelector('[js-remove]')?.addEventListener('click', () => {
         this.selectedImages.splice(index, 1)
         this.renderImages()
+        this.saveDraft(true)
       })
       this.imagesPreviews.append(imageWrapper)
     }
@@ -676,6 +1017,10 @@ export default class AddTreeForm extends HTMLElement {
    */
   private async identifySpecies() {
     this.speciesAutoError.classList.remove('d-block')
+    if (!navigator.onLine) {
+      this.showSpeciesAutoError(AddTreeForm.identifyOfflineText)
+      return
+    }
     if (!this.selectedSpeciesImages.length) {
       this.speciesImagesInput.classList.add('is-invalid')
       // Shows the "choose photos and press Identificar" message, and sends the focus to the photos
@@ -692,8 +1037,15 @@ export default class AddTreeForm extends HTMLElement {
     }
     // Add captcha token to body
     body.set('captcha', token)
+    let response
     try {
-      const response = await window.Arbolado.fetchAPI('/identificar', { method: 'POST', body })
+      response = await window.Arbolado.uploadAPI('/identificar', body, { loadingText: 'Identificando la especie' })
+    } catch (error) {
+      console.error(error)
+      this.showSpeciesAutoError(AddTreeForm.requestErrorText(error))
+      return
+    }
+    try {
       const responseData: PlantNetResponse | undefined = await response.json()
       if (responseData) {
         const bestMatchSpecies = responseData.results[0]?.species
@@ -701,17 +1053,57 @@ export default class AddTreeForm extends HTMLElement {
         this.speciesAutoInput.value = `${bestMatchSpecies?.scientificName} (${bestMatchSpecies?.commonNames.join(', ')})`
         this.speciesAutoInput.classList.remove('is-invalid')
         this.markFields(this.steps.species)
+        this.saveDraft()
       } else {
         throw new Error('No JSON response from PlantNet')
       }
     } catch (error) {
       console.error(error)
-      this.speciesAutoError.classList.add('d-block')
-      // Set again so the live region announces it
-      this.speciesAutoError.textContent = AddTreeForm.autoSpeciesErrorText
+      this.showSpeciesAutoError(AddTreeForm.autoSpeciesErrorText)
     }
   }
 
+  /**
+   * Marks the "identify" button as unavailable while offline, with a note telling why. It stays focusable, so that
+   * validation can still send the focus to it, and pressing it explains the reason again.
+   */
+  private updateIdentifyAvailability() {
+    const offline = !navigator.onLine
+    this.identifyOfflineNote.classList.toggle('d-none', !offline)
+    AddTreeForm.toggleDescription(this.identifyBtn, this.identifyOfflineNote.id, offline)
+    if (offline) {
+      this.identifyBtn.setAttribute('aria-disabled', 'true')
+    } else {
+      this.identifyBtn.removeAttribute('aria-disabled')
+      // The reason it failed is no longer true
+      if (this.speciesAutoError.textContent === AddTreeForm.identifyOfflineText) this.speciesAutoError.classList.remove('d-block')
+    }
+  }
+
+  /**
+   * Shows why the species couldn't be identified automatically.
+   *
+   * @param text - The error message.
+   */
+  private showSpeciesAutoError(text: string) {
+    this.speciesAutoError.classList.add('d-block')
+    // Set again so the live region announces it
+    this.speciesAutoError.textContent = text
+  }
+
+  /**
+   * Explains why a request to the API failed before getting a response.
+   *
+   * @param error - Error thrown by the request.
+   * @return Text for the alert.
+   */
+  private static requestErrorText(error: unknown) {
+    return Arbolado.isTimeout(error) ? AddTreeForm.timeoutErrorText : AddTreeForm.connectionErrorText
+  }
+
+  /**
+   * Remembers the ID step's data on the device, or forgets it, as the user chose with "Recordar datos".
+   */
   private rememberData() {
     const idFormData = new FormData(this.steps.id)
     if (idFormData.get('remember') === 'on') {
@@ -722,6 +1114,8 @@ export default class AddTreeForm extends HTMLElement {
       if (idFormData.has('name')) localStorage.setItem('name', idFormData.get('name')!.toString())
       if (idFormData.has('website')) localStorage.setItem('website', idFormData.get('website')!.toString())
     } else {
+      // A remembered code had a long session open: close it, on a shared device the next person could use it
+      if (localStorage.getItem('code')) window.Arbolado.outbox.closeSession()
       localStorage.removeItem('census')
       localStorage.removeItem('latlng')
       localStorage.removeItem('code')
@@ -743,6 +1137,9 @@ export default class AddTreeForm extends HTMLElement {
       case 404:
         // The species chosen from the list doesn't exist anymore
         return 'No se pudo guardar el árbol porque la especie elegida ya no está en el listado. Elegí otra o escribila a mano.'
+      case 409:
+        // Another censist already sent a tree with the same UUID: sending it again gives it a new one
+        return 'No se pudo guardar el árbol por un error al identificarlo. Intentá de nuevo: los datos que cargaste siguen en el formulario.'
       case 413:
         return 'No se pudo guardar el árbol porque las fotos pesan demasiado. Sacá algunas o usá fotos más livianas e intentá de nuevo.'
       case 422:
@@ -752,11 +1149,12 @@ export default class AddTreeForm extends HTMLElement {
     }
   }
 
-  /** Sends the tree to the API: to `/arboles` for censists, to `/aportes` for contributors. */
+  /**
+   * Sends the tree to the API: to `/arboles` for censists, to `/aportes` for contributors. It's kept on the device
+   * first (see Outbox): if it can't be sent now, it's sent later on its own. If the API refuses it, it's not kept, and
+   * the form shows why, so that the user can fix it.
+   */
   private async submit() {
-    const token = await this.captchaToken(this.captchas.submit)
-    if (!token) return
-
     // Species is used in case of automatic or manual input
     let species: string | undefined = undefined
     // SpeciesUrl is used in case of a selection from the species dropdown
@@ -801,45 +1199,95 @@ export default class AddTreeForm extends HTMLElement {
       if (dataFormData.has('coverage')) body.set('coverage', dataFormData.get('coverage')!)
       if (dataFormData.has('vitality')) body.set('vitality', dataFormData.get('vitality')!)
     }
-    body.set('captcha', token)
-    for (const image of this.selectedSpeciesImages) {
-      body.append('species-images[]', image.image)
+    const censist = this.personalDataTabGroup.currentTab() === 'code'
+    const files: [string, File][] = [
+      ...this.selectedSpeciesImages.map(({ image }): [string, File] => ['species-images[]', image]),
+      ...this.selectedImages.map((image): [string, File] => ['images[]', image]),
+    ]
+    const tree: PendingTree = {
+      uuid: crypto.randomUUID(),
+      path: censist ? '/arboles' : '/aportes',
+      fields: [...body].filter((entry): entry is [string, string] => typeof entry[1] === 'string'),
+      files,
+      code: censist ? this.codeInput.value : undefined,
+      remember: this.rememberInput.checked,
+      savedAt: Date.now(),
+      summary: this.treeSummary(files.length),
     }
-    for (const image of this.selectedImages) {
-      body.append('images[]', image)
-    }
-
-    // Submit
-    const requestUrl = `/${this.personalDataTabGroup.currentTab() === 'code' ? 'arboles' : 'aportes'}`
-    let response
+    const outbox = window.Arbolado.outbox
     try {
-      response = await window.Arbolado.fetchAPI(requestUrl, { method: 'POST', body })
+      await outbox.add(tree)
     } catch (error) {
       console.error(error)
-      window.Arbolado.alert('danger', `${AddTreeForm.connectionErrorText} Los datos que cargaste siguen en el formulario.`)
+      window.Arbolado.alert('danger', 'No se pudo guardar el árbol en este dispositivo. Intentá de nuevo: los datos que cargaste siguen en el formulario.', 0)
       return
     }
-    if (response.status === 409) {
+    const results = await outbox.flush({ loadingIndicator: true, loadingText: 'Enviando el árbol' })
+    const result = results.get(tree.uuid) ?? { status: 'queued' }
+    // Trees kept from before go in the same run: the end step only tells about this one
+    const othersSent = [...results].filter(([uuid, { status }]) => uuid !== tree.uuid && status === 'sent').length
+    if (othersSent) {
+      window.Arbolado.alert('success', othersSent === 1
+        ? 'También se envió 1 árbol que estaba pendiente.'
+        : `También se enviaron ${othersSent} árboles que estaban pendientes.`)
+    }
+
+    if (result.status === 'sent' || result.status === 'queued') {
+      if (this.geoInput.value) {
+        const [lat, lng] = this.geoInput.value.split(',').map(Number)
+        this.lastTreeCenter = { lat, lng }
+      }
+      this.endSentText.classList.toggle('d-none', result.status !== 'sent')
+      this.endQueuedText.classList.toggle('d-none', result.status === 'sent')
+      this.deleteDraft()
+      await this.goStep(this.step.index + 1)
+      return
+    }
+
+    // It wasn't sent and won't be as it is: the user fixes it in the form and sends it again
+    await outbox.remove(tree.uuid)
+    if (result.status === 'captcha') {
+      // A challenge for the user prompts them on its own
+      if (result.failed) window.Arbolado.alert('danger', AddTreeForm.captchaErrorText)
+    } else if (result.reason === 409 && tree.path === '/aportes') {
       // The email belongs to a census source: they must use their code instead
       await this.goStep(0)
       this.personalDataTabGroup.show('code')
       this.censusEmailError.classList.remove('d-none')
-    } else if (response.status === 401) {
+    } else if (result.reason === 'code') {
       // The census code is no longer valid
       window.Arbolado.alert('danger', 'No se pudo guardar el árbol porque tu código de censista ya no es válido. Revisalo o pedile ayuda a quien coordina el censo.', 0)
       await this.goStep(0)
       this.personalDataTabGroup.show('code')
       this.codeInput.classList.add('is-invalid')
       this.codeInput.focus()
-    } else if (!response.ok) {
-      window.Arbolado.alert('danger', AddTreeForm.submitErrorText(response.status), 0)
     } else {
-      if (this.geoInput.value) {
-        const [lat, lng] = this.geoInput.value.split(',').map(Number)
-        this.lastTreeCenter = { lat, lng }
-      }
-      await this.goStep(this.step.index + 1)
-      window.Arbolado.dataSource.syncNewTrees()
+      window.Arbolado.alert('danger', AddTreeForm.submitErrorText(result.reason), 0)
     }
+  }
+
+  /**
+   * Describes the tree being sent, for the list of trees waiting to be sent.
+   *
+   * @param photos - Number of photos sent with it.
+   * @return The description, as `[label, value]` pairs.
+   */
+  private treeSummary(photos: number) {
+    const summary: [string, string][] = []
+    let species: string | undefined
+    if (this.autoSpecies) species = this.speciesAutoInput.value
+    else if (this.speciesSelect.value === undefined) species = this.speciesManualInput.value
+    else if (this.speciesSelect.value) {
+      const { nombre_comun: common, nombre_cientifico: scientific } = this.speciesSelect.value
+      species = common ? `${common} (${scientific})` : scientific
+    }
+    if (species) summary.push(['Especie', species])
+    const location = new FormData(this.steps.location)
+    const address = [location.get('street'), location.get('street-number')].filter(Boolean).join(' ')
+    if (address) summary.push(['Dirección', address])
+    if (location.get('block')) summary.push(['Manzana', location.get('block')!.toString()])
+    if (this.geoInput.value) summary.push(['Coordenadas', this.geoInput.value.replace(',', ', ')])
+    if (photos) summary.push(['Fotos', photos.toString()])
+    return summary
   }
 }

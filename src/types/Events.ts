@@ -7,6 +7,8 @@ import { type Tree } from "./Tree"
 
 export type ArboladoEventMap = {
   'arbolado:loading': CustomEvent<{ loading: boolean, text?: string }>
+  /** How much of an upload was sent, from 0 to 1, while the loader shows it. */
+  'arbolado:loading/progress': CustomEvent<{ progress: number }>
   'arbolado:ios/location': CustomEvent<{ error: '2' | '3', coords?: never } | { error?: never, coords: GeolocationCoordinates }>
   'arbolado:captcha/loaded': CustomEvent<void>
   'arbolado:url/change': CustomEvent<void>
@@ -29,4 +31,8 @@ export type ArboladoEventMap = {
   'arbolado:tree/selected': CustomEvent<{ id: string }>
   'arbolado:tree/displayed': CustomEvent<{ tree: Tree }>
   'arbolado:trees/update': CustomEvent<void>
+  /** The trees waiting to be sent changed: how many there are now. */
+  'arbolado:outbox/change': CustomEvent<{ count: number }>
+  /** A run started or stopped sending trees. */
+  'arbolado:outbox/sending': CustomEvent<{ sending: boolean }>
 }

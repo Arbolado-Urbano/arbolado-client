@@ -1,5 +1,11 @@
-<div class="spinner-border loader__spinner me-4" aria-hidden="true">
+<div class="loader__status">
+  <div class="spinner-border loader__spinner me-4" aria-hidden="true">
+  </div>
+  <span class="loader__text" role="status" js-loader-text>
+    Cargando
+  </span>
 </div>
-<span class="loader__text" role="status" js-loader-text>
-  Cargando
-</span>
+<!-- Shown while a request reports its progress (uploads) -->
+<div class="progress loader__progress d-none" role="progressbar" aria-label="Progreso del envío" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" js-loader-progress>
+  <div class="progress-bar" js-loader-progress-bar></div>
+</div>

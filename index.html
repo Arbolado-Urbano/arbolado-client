@@ -8,7 +8,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Arbolado Urbano</title>
   <link rel="manifest" href="/manifest.webmanifest">
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Raleway:300,400,500,700">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Raleway:300,400,500,700" crossorigin="anonymous">
   <link rel="stylesheet" href="/src/styles/index.css">
   <!-- Prefetch all map markers -->
   <link rel="prefetch" href="/imgs/markers/marker-default.png">
@@ -87,6 +87,7 @@
             Arbolado Urbano
           </a>
         </h1>
+        <arbolado-connection-status></arbolado-connection-status>
       </div>
       <button class="navbar-toggler" type="button" aria-controls="main-menu" aria-expanded="false" aria-label="Ver/ocultar navegación" js-main-menu-toggle>
         <arbolado-icon name="menu" class="navbar-toggler-icon"></arbolado-icon>
@@ -168,6 +169,7 @@
       <div class="mapboxgl-ctrl mapboxgl-ctrl-group" js-map-add-tree>
         <button type="button" aria-label="Agregar árbol" title="Agregar árbol" js-modal-open="add-tree">
           <arbolado-icon name="map-pin-plus-inside"></arbolado-icon>
+          <arbolado-outbox-badge></arbolado-outbox-badge>
         </button>
       </div>
     </div>

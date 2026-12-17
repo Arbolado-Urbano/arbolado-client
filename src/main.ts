@@ -17,6 +17,9 @@ import TabGroup from './elements/TabGroup'
 import GeoBtn from './elements/GeoBtn/GeoBtn'
 import Modal from './elements/Modal'
 import Icon from './elements/Icon'
+import ConnectionStatus from './elements/ConnectionStatus/ConnectionStatus'
+import OutboxList from './elements/OutboxList/OutboxList'
+import OutboxBadge from './elements/OutboxBadge/OutboxBadge'
 import { showActiveFilters } from './filtersIndicator'
 
 declare global {
@@ -36,6 +39,8 @@ customElements.define('arbolado-icon', Icon)
 customElements.define('arbolado-modal', Modal)
 customElements.define('arbolado-captcha', Captcha)
 customElements.define('arbolado-loader', Loader)
+customElements.define('arbolado-outbox', OutboxList)
+customElements.define('arbolado-outbox-badge', OutboxBadge)
 customElements.define('arbolado-form', SearchForm)
 customElements.define('arbolado-species-select', SpeciesSelect)
 customElements.define('arbolado-geo-input', GeoInput)
@@ -43,6 +48,16 @@ customElements.define('arbolado-add-tree-form', AddTreeForm)
 customElements.define('arbolado-alert', Alert)
 customElements.define('arbolado-tab-group', TabGroup)
 customElements.define('arbolado-tree-list', TreeList)
+customElements.define('arbolado-connection-status', ConnectionStatus)
+
+// Send the trees left waiting, now that the form that gets their captchas is defined
+window.Arbolado.outbox.start()
+
+// Keep the app's files on the device, so it opens without a connection (see src/serviceWorker/sw.ts). Once the page
+// has loaded, not to compete with it on slow connections. Not in development, where Vite serves the files
+if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+  window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(console.error))
+}
 
 window.Arbolado.ready(() => {
   // Mark the filters button while there are filters applied. Before loading the source from the URL, which filters

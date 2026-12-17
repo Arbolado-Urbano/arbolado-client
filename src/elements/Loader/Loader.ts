@@ -14,6 +14,10 @@ export default class Loader extends HTMLElement {
   private text!: HTMLElement
   /** Timer that sets the text once shown. */
   private textTimeout?: ReturnType<typeof setTimeout>
+  /** Progress bar, shown while a request reports its progress. */
+  private progress!: HTMLElement
+  /** The progress bar's filled part. */
+  private progressBar!: HTMLElement
 
   /**
    * Binds the handlers.
@@ -31,12 +35,15 @@ export default class Loader extends HTMLElement {
     this.initialized = true
     this.innerHTML = LoaderTemplate
     this.text = this.querySelector('[js-loader-text]') as HTMLElement
+    this.progress = this.querySelector('[js-loader-progress]') as HTMLElement
+    this.progressBar = this.querySelector('[js-loader-progress-bar]') as HTMLElement
     // A popover, to show in the top layer on top of modals
     this.setAttribute('popover', 'manual')
     document.addEventListener('arbolado:loading', (event) => {
       if (event.detail.loading) this.show(event.detail.text)
       else this.hide()
     })
+    document.addEventListener('arbolado:loading/progress', (event) => this.setProgress(event.detail.progress))
   }
 
   /**
@@ -68,9 +75,23 @@ export default class Loader extends HTMLElement {
     this.setAttribute('aria-hidden', 'true')
     this.hidePopover()
     clearTimeout(this.textTimeout)
+    this.progress.classList.add('d-none')
     this.inertDialogs.forEach((dialog) => { dialog.inert = false })
     this.inertDialogs = []
     window.removeEventListener('keydown', this.handleKeyDown, true)
+  }
+
+  /**
+   * Shows how much of an upload was sent, while the loader is shown.
+   *
+   * @param progress - Fraction sent, from 0 to 1.
+   */
+  setProgress(progress: number) {
+    if (!this.classList.contains('active')) return
+    const percent = Math.round(Math.min(Math.max(progress, 0), 1) * 100)
+    this.progress.classList.remove('d-none')
+    this.progress.setAttribute('aria-valuenow', percent.toString())
+    this.progressBar.style.width = `${percent}%`
   }
 
   /**

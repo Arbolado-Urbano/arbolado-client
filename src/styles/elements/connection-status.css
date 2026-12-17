@@ -1,0 +1,41 @@
+/* Under the title in the header, next to the logo: shown when the connection is lost, and for a moment when it comes back */
+.connection-status {
+  align-items: center;
+  bottom: .3125rem;
+  display: none;
+  font-size: .8125rem;
+  font-weight: 500;
+  gap: .25rem;
+  /* Past the logo and its margin */
+  left: calc(50px + 4px);
+  line-height: 1.2;
+  position: absolute;
+  white-space: nowrap;
+
+  /* Darker than the alert colors, for 4.5:1 on the header */
+  &[state='offline'] {
+    color: color-mix(in srgb, var(--color-danger), black 25%);
+  }
+
+  &[state='restored'] {
+    color: color-mix(in srgb, var(--color-success), black 20%);
+  }
+
+  &[state] {
+    display: flex;
+  }
+
+  &:not([state='offline']) .connection-status__icon-offline,
+  &:not([state='restored']) .connection-status__icon-restored {
+    display: none;
+  }
+}
+
+/* Make room for it under the title: the title goes up from the logo's bottom to its top */
+.navbar-header {
+  position: relative;
+
+  &:has(.connection-status[state]) .navbar-brand img {
+    vertical-align: top;
+  }
+}

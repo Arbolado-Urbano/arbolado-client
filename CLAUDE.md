@@ -30,7 +30,9 @@ No CSS framework: the markup uses Bootstrap-like class names (`btn`, `form-contr
 - UI pieces are Web Components in `src/elements/<Name>/` with a `.ts` and an `.html` template imported via `?raw`. Elements find children with `js-*` attributes.
 - Element constructors only bind handlers and set internal state. Rendering, reading attributes/children and adding listeners go in `connectedCallback`, guarded by an `initialized` flag since it runs again whenever the element is moved.
 - Components talk through custom events named `arbolado:<area>/<action>`. Add new ones, typed, to `src/types/Events.ts`.
-- Trees are cached in IndexedDB (`src/Database.ts`) and synced by `src/Datasource.ts`.
+- Trees are cached in IndexedDB (`src/Database.ts`) and synced by `src/Datasource.ts`. The species list keeps a copy there too, used offline.
+- `src/serviceWorker/sw.ts` keeps the app's files on the device so it opens offline (production only). `scripts/serviceWorkerPlugin.ts` builds it to `/sw.js` and fills in the files to keep; `routes.ts` decides what it answers (never the API). It runs in a worker, so `tsconfig.sw.json` checks it, not `tsconfig.json`.
+- New trees go through `src/Outbox.ts` (`Arbolado.outbox`): stored in IndexedDB first, then sent and retried until the API takes them. Censists' trees use a cookie session opened by validating their code (`POST /usuarios`, with credentials), reopened with a captcha when it expires.
 - Config comes from `VITE_*` env vars in `.env*` files (not committed).
 
 ## Conventions

@@ -21,6 +21,22 @@
   &.active {
     display: flex;
   }
+
+  /* Status on top, progress bar below */
+  flex-direction: column;
+  gap: 1.5rem;
+}
+
+.loader__status {
+  align-items: center;
+  display: flex;
+}
+
+/* Upload progress, as wide as the text above it on phones */
+.loader__progress {
+  border: 1px solid #fff;
+  box-shadow: 0 0 .5rem rgb(9 9 11 / .5);
+  width: min(20rem, 80vw);
 }
 
 /* White with a dark halo: the backdrop lets the page or map show through, light or dark (satellite), and white alone isn't enough over light ones */

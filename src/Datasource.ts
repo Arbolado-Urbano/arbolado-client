@@ -27,6 +27,8 @@ export class Datasource {
   private retryDelay = RETRY_DELAY
   /** Timeout of the next retry of a failed load of the trees. */
   private retryTimeoutId?: number
+  /** Whether the user was told that syncing failed, so it's only told once until a sync succeeds. */
+  private syncErrorShown = false
 
   /**
    * Returns the current tree filters.
@@ -166,11 +168,15 @@ export class Datasource {
   }
 
   /**
-   * Gets new trees from the API.
-   * Updates the IndexDB store with the new changes.
-   * Emits a "arbolado:trees/update" event.
+   * Gets new trees from the API, updates the IndexedDB store with them and emits `arbolado:trees/update`. While
+   * offline it waits for the connection to come back instead.
    */
   public syncNewTrees = async (): Promise<void> => {
+    if (!navigator.onLine) {
+      // Adding the same listener again does nothing, so this syncs once however many syncs were skipped
+      window.addEventListener('online', this.syncNewTrees, { once: true })
+      return
+    }
     try {
       const lastSync = await Database.get<string>(STORE_NAMES.meta, STORE_KEYS.meta.lastSync)
       const path = lastSync ? `/arboles?fecha=${encodeURIComponent(lastSync)}` : "/arboles"
@@ -190,9 +196,16 @@ export class Datasource {
         this.storeData(allTrees, response.headers.get("last-modified")).catch(console.error)
         window.Arbolado.emitEvent(document, "arbolado:trees/update")
       }
+      this.syncErrorShown = false
     } catch (error) {
       console.error(error)
-      window.Arbolado.alert('danger', 'No se pudo actualizar el mapa con los últimos árboles cargados. Se va a volver a intentar en unos minutos.')
+      if (!navigator.onLine) {
+        // The connection dropped while syncing: the header already tells, so just try again when it's back
+        window.addEventListener('online', this.syncNewTrees, { once: true })
+      } else if (!this.syncErrorShown) {
+        this.syncErrorShown = true
+        window.Arbolado.alert('danger', 'No se pudo actualizar el mapa con los últimos árboles cargados. Se va a volver a intentar en unos minutos.')
+      }
     }
   }
 

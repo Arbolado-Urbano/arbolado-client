@@ -211,6 +211,58 @@ describe('Datasource', () => {
       await expect(datasource.syncNewTrees()).resolves.toBeUndefined()
       expect(alert).toHaveBeenCalledWith('danger', expect.any(String))
     })
+
+    it('syncNewTrees only alerts once until a sync succeeds', async () => {
+      mockFetch({ '/arboles': () => new Response('', { status: 503 }) })
+      vi.spyOn(console, 'error').mockImplementation(() => {})
+      const alert = vi.spyOn(window.Arbolado, 'alert')
+      await datasource.syncNewTrees()
+      await datasource.syncNewTrees()
+      expect(alert).toHaveBeenCalledOnce()
+      mockFetch({ '/arboles': () => [] })
+      await datasource.syncNewTrees()
+      mockFetch({ '/arboles': () => new Response('', { status: 503 }) })
+      await datasource.syncNewTrees()
+      expect(alert).toHaveBeenCalledTimes(2)
+    })
+
+    it('syncNewTrees waits for the connection while offline, then syncs once', async () => {
+      await loadAndSettle()
+      vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false)
+      fetchMock = mockFetch({ '/arboles': () => [] })
+      const alert = vi.spyOn(window.Arbolado, 'alert')
+      await datasource.syncNewTrees()
+      await datasource.syncNewTrees()
+      expect(fetchMock).not.toHaveBeenCalled()
+      expect(alert).not.toHaveBeenCalled()
+
+      vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(true)
+      window.dispatchEvent(new Event('online'))
+      await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledOnce())
+      window.dispatchEvent(new Event('online'))
+      await new Promise(resolve => setTimeout(resolve))
+      expect(fetchMock).toHaveBeenCalledOnce()
+    })
+
+    it('syncNewTrees does not alert when the connection drops while syncing, and retries when it is back', async () => {
+      await loadAndSettle()
+      const onLine = vi.spyOn(navigator, 'onLine', 'get')
+      fetchMock = mockFetch({
+        '/arboles': () => {
+          onLine.mockReturnValue(false)
+          throw new TypeError('Failed to fetch')
+        },
+      })
+      vi.spyOn(console, 'error').mockImplementation(() => {})
+      const alert = vi.spyOn(window.Arbolado, 'alert')
+      await datasource.syncNewTrees()
+      expect(alert).not.toHaveBeenCalled()
+
+      fetchMock = mockFetch({ '/arboles': () => [] })
+      onLine.mockReturnValue(true)
+      window.dispatchEvent(new Event('online'))
+      await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledOnce())
+    })
   })
 
   describe('failed load', () => {

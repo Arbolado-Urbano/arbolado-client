@@ -1,9 +1,10 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import AddTreeForm from './AddTreeForm'
 import Modal from '../Modal'
 import SpeciesSelect from '../SpeciesSelect/SpeciesSelect'
 import TabGroup from '../TabGroup'
+import { Database, STORE_KEYS, STORE_NAMES } from '../../Database'
 import { jsonResponse, mockFetch, setupArbolado, SPECIES } from '../../test/helpers'
 
 /** Stand-in for the map location input, which needs WebGL. */
@@ -14,6 +15,8 @@ class FakeGeoInput extends HTMLElement {
   setCenter = vi.fn()
   /** Clears the selected coordinates. */
   clear = vi.fn(() => { this.value = null })
+  /** Selects coordinates, or clears them. */
+  setValue = vi.fn((latLng?: { lat: number, lng: number }) => { this.value = latLng ? `${latLng.lat},${latLng.lng}` : null })
 }
 
 customElements.define('arbolado-modal', Modal)
@@ -51,12 +54,26 @@ type Rendered = {
   captchaStarts: Record<string, ReturnType<typeof vi.fn>>
 }
 
+/** Form rendered by the current test, to wait for its pending draft saves before the next one. */
+let lastForm: AddTreeForm | undefined
+
+/**
+ * Waits until the form's draft saves and deletions are done, so none lands in the next test's database.
+ *
+ * @param form - The form.
+ */
+const draftSaved = async (form: AddTreeForm) => {
+  await settle()
+  await (form as unknown as { draftQueue: Promise<unknown> }).draftQueue
+}
+
 /**
  * Adds the form to the page, fakes its captcha and opens its modal.
  *
+ * @param options - `draft`: expect the notice offering a saved draft, instead of a step.
  * @return The form and its fakes.
  */
-const render = async (): Promise<Rendered> => {
+const render = async ({ draft = false } = {}): Promise<Rendered> => {
   document.body.insertAdjacentHTML('beforeend', '<arbolado-add-tree-form></arbolado-add-tree-form>')
   const form = document.querySelector('arbolado-add-tree-form') as AddTreeForm
   // The captcha element isn't defined here: fake the methods the form uses
@@ -67,7 +84,13 @@ const render = async (): Promise<Rendered> => {
     captchaStarts[name] = vi.fn()
     Object.assign(element, { getToken: captcha, start: captchaStarts[name] })
   }
+  lastForm = form
+  // Opening looks for a saved draft first: wait until it shows a step, or the notice
+  const shown = draft
+    ? vi.waitFor(() => expect(form.querySelector('[js-draft-notice]')!.classList).not.toContain('d-none'))
+    : new Promise(resolve => form.addEventListener('arbolado:form/step', resolve, { once: true }))
   form.querySelector<Modal>('[js-modal]')!.show()
+  await shown
   await settle()
   return { form, geoInput: form.querySelector('arbolado-geo-input') as FakeGeoInput, captcha, captchaStarts }
 }
@@ -126,6 +149,17 @@ const check = (form: AddTreeForm, name: string, value: string) => {
  */
 const click = async (form: AddTreeForm, selector: string) => {
   $<HTMLButtonElement>(form, selector).click()
+  await settle()
+}
+
+/**
+ * Clicks "send" and waits until the tree is sent, or kept to be sent later.
+ *
+ * @param form - The form.
+ */
+const send = async (form: AddTreeForm) => {
+  await click(form, '[js-submit-btn]')
+  await (form as unknown as { submission?: Promise<void> }).submission
   await settle()
 }
 
@@ -217,6 +251,14 @@ const postedBody = (fetchMock: ReturnType<typeof mockFetch>, path: string) => {
 }
 
 describe('AddTreeForm', () => {
+  afterEach(async () => {
+    if (!lastForm) return
+    // Removing it closes its modal, which saves the draft: do it now, rather than in the next test's database
+    lastForm.remove()
+    await draftSaved(lastForm)
+    lastForm = undefined
+  })
+
   beforeEach(async () => {
     localStorage.clear()
     await setupArbolado()
@@ -553,6 +595,77 @@ describe('AddTreeForm', () => {
         expect($(form, '[js-auto-species-input]').value).toBe('')
       })
 
+      it('tells to check the connection, not to try other photos, when the connection fails', async () => {
+        const { form } = await openAuto()
+        mockFetch({ '/identificar': () => { throw new TypeError('Failed to fetch') } })
+        vi.spyOn(console, 'error').mockImplementation(() => {})
+        selectFiles($(form, '[js-input="species-images[]"]'))
+        await click(form, '[js-identify-btn]')
+        expect($(form, '[js-auto-species-error]').classList).toContain('d-block')
+        expect($(form, '[js-auto-species-error]').textContent).toContain('No se pudo conectar con el servidor')
+      })
+
+      it('tells that the connection is too slow when identifying times out', async () => {
+        const { form } = await openAuto()
+        vi.spyOn(window.Arbolado, 'uploadAPI').mockRejectedValue(new DOMException('', 'TimeoutError'))
+        vi.spyOn(console, 'error').mockImplementation(() => {})
+        selectFiles($(form, '[js-input="species-images[]"]'))
+        await click(form, '[js-identify-btn]')
+        expect($(form, '[js-auto-species-error]').textContent).toContain('La conexión está muy lenta')
+      })
+
+      it('tells that identifying needs a connection while offline, without trying', async () => {
+        const { form } = await openAuto()
+        const fetchMock = mockFetch({ '/identificar': () => IDENTIFICATION })
+        const onLine = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false)
+        window.dispatchEvent(new Event('offline'))
+        const btn = $(form, '[js-identify-btn]')
+        const note = $(form, '[js-identify-offline]')
+        expect(note.classList).not.toContain('d-none')
+        expect(btn.getAttribute('aria-disabled')).toBe('true')
+        expect(btn.getAttribute('aria-describedby')?.split(' ')).toContain(note.id)
+        selectFiles($(form, '[js-input="species-images[]"]'))
+        await click(form, '[js-identify-btn]')
+        const identifyCalls = () => fetchMock.mock.calls.filter(([input]) => input.toString().includes('/identificar'))
+        expect(identifyCalls()).toHaveLength(0)
+        expect($(form, '[js-auto-species-error]').classList).toContain('d-block')
+        expect($(form, '[js-auto-species-error]').textContent).toContain('Sin conexión')
+        // Back online, the button works again and the offline error goes away
+        onLine.mockReturnValue(true)
+        window.dispatchEvent(new Event('online'))
+        expect(note.classList).toContain('d-none')
+        expect(btn.hasAttribute('aria-disabled')).toBe(false)
+        expect(btn.getAttribute('aria-describedby') ?? '').not.toContain(note.id)
+        expect($(form, '[js-auto-species-error]').classList).not.toContain('d-block')
+        await click(form, '[js-identify-btn]')
+        expect(identifyCalls()).toHaveLength(1)
+        expect($(form, '[js-auto-species-input]').value).not.toBe('')
+      })
+
+      it('shows that it is identifying the species while sending the photos', async () => {
+        const { form } = await openAuto()
+        mockFetch({ '/identificar': () => IDENTIFICATION })
+        const listener = vi.fn()
+        document.addEventListener('arbolado:loading', listener)
+        selectFiles($(form, '[js-input="species-images[]"]'))
+        await click(form, '[js-identify-btn]')
+        expect(listener.mock.calls[0][0].detail).toEqual({ loading: true, text: 'Identificando la especie' })
+      })
+
+      it('sends what each photo shows', async () => {
+        const { form } = await openAuto()
+        const fetchMock = mockFetch({ '/identificar': () => IDENTIFICATION })
+        selectFiles($(form, '[js-input="species-images[]"]'), 2)
+        const groups = form.querySelectorAll('[js-species-images] [role="radiogroup"]')
+        expect(groups[1].getAttribute('aria-label')).toBe('Qué muestra la foto 2')
+        $(form, '#image-type-flower-1').click()
+        await click(form, '[js-identify-btn]')
+        expect(postedBody(fetchMock, '/identificar').getAll('types[]')).toEqual(['auto', 'flower'])
+        // The labels go with their own photo's buttons
+        expect(form.querySelector('[for="image-type-flower-1"]')).not.toBeNull()
+        expect($(form, '#image-type-auto-0').checked).toBe(true)
+      })
+
       it('accepts up to 5 photos', async () => {
         const { form } = await openAuto()
         const input = $(form, '[js-input="species-images[]"]')
@@ -637,7 +750,7 @@ describe('AddTreeForm', () => {
       check(form, 'health', 'sano')
       check(form, 'inclination', '10')
       const fetchMock = mockFetch({ '/aportes': () => ({}) })
-      await click(form, '[js-submit-btn]')
+      await send(form)
 
       // Inputs of other steps and tabs are sent empty
       const body = postedBody(fetchMock, '/aportes')
@@ -663,6 +776,29 @@ describe('AddTreeForm', () => {
       expect(window.Arbolado.dataSource.syncNewTrees).toHaveBeenCalled()
     })
 
+    it('tells that the trees kept from before were sent too', async () => {
+      await window.Arbolado.outbox.add({
+        uuid: crypto.randomUUID(),
+        path: '/aportes',
+        fields: [['email', 'ana@example.com']],
+        files: [],
+        remember: true,
+        savedAt: 1,
+        summary: [],
+      })
+      const rendered = await render()
+      const { form } = rendered
+      await fillContributor(form)
+      await fillLocation(rendered)
+      await fillSpecies(form)
+      mockFetch({ '/aportes': () => ({}) })
+      const alert = vi.spyOn(window.Arbolado, 'alert')
+      await send(form)
+      expect(currentStep(form)).toBe('end')
+      expect(alert).toHaveBeenCalledWith('success', 'También se envió 1 árbol que estaba pendiente.')
+      expect(await window.Arbolado.outbox.list()).toEqual([])
+    })
+
     it('starts its captcha on the data step', async () => {
       const rendered = await render()
       await fillContributor(rendered.form)
@@ -681,7 +817,7 @@ describe('AddTreeForm', () => {
       captcha.mockResolvedValue(null)
       const fetchMock = mockFetch({ '/aportes': () => ({}) })
       const alert = vi.spyOn(window.Arbolado, 'alert')
-      await click(form, '[js-submit-btn]')
+      await send(form)
       expect(fetchMock).not.toHaveBeenCalled()
       expect(alert).not.toHaveBeenCalled()
       expect(currentStep(form)).toBe('data')
@@ -696,7 +832,7 @@ describe('AddTreeForm', () => {
       type(form, 'species-manual', 'Arbolus nuevus')
       await next(form)
       const fetchMock = mockFetch({ '/aportes': () => ({}) })
-      await click(form, '[js-submit-btn]')
+      await send(form)
       const body = postedBody(fetchMock, '/aportes')
       expect(body.get('species')).toBe('Arbolus nuevus')
       expect(body.has('speciesUrl')).toBe(false)
@@ -717,7 +853,7 @@ describe('AddTreeForm', () => {
       check(form, 'coverage', '26-50')
       check(form, 'vitality', '2')
       const fetchMock = mockFetch({ '/arboles': () => ({}) })
-      await click(form, '[js-submit-btn]')
+      await send(form)
 
       const body = postedBody(fetchMock, '/arboles')
       expect(body.get('code')).toBe('ABC123')
@@ -742,7 +878,7 @@ describe('AddTreeForm', () => {
       await fillSpecies(form)
       check(form, 'place', 'plantera')
       const fetchMock = mockFetch({ '/arboles': () => ({}) })
-      await click(form, '[js-submit-btn]')
+      await send(form)
 
       const body = postedBody(fetchMock, '/arboles')
       expect(body.get('block')).toBe('A12')
@@ -757,7 +893,7 @@ describe('AddTreeForm', () => {
       await fillLocation(rendered)
       await fillSpecies(form)
       mockFetch({ '/aportes': () => jsonResponse({ error: 'census_source' }, { status: 409 }) })
-      await click(form, '[js-submit-btn]')
+      await send(form)
       expect(currentStep(form)).toBe('id')
       expect($<TabGroup>(form, '[js-tabgroup=personal-data]').currentTab()).toBe('code')
       expect(hidden(form, '[js-census-email-error]')).toBe(false)
@@ -773,19 +909,18 @@ describe('AddTreeForm', () => {
       check(form, 'place', 'plantera')
       mockFetch({ '/arboles': () => new Response('', { status: 401 }) })
       const alert = vi.spyOn(window.Arbolado, 'alert')
-      await click(form, '[js-submit-btn]')
+      await send(form)
       expect(alert).toHaveBeenCalledWith('danger', expect.stringContaining('tu código de censista ya no es válido'), 0)
       expect(currentStep(form)).toBe('id')
       expect($(form, '[js-input=code]').classList.contains('is-invalid')).toBe(true)
     })
 
     it.each([
-      ['the API answers with an error', () => new Response('', { status: 500 }), 'por un error del servidor'],
       ['a chosen species is gone', () => new Response('', { status: 404 }), 'la especie elegida ya no está'],
       ['the photos are too large', () => new Response('', { status: 413 }), 'las fotos pesan demasiado'],
       ['some data is invalid', () => new Response('', { status: 422 }), 'algunos datos no son válidos'],
-      ['the request fails', () => { throw new TypeError('Failed to fetch') }, 'No se pudo conectar con el servidor'],
-    ])('alerts and stays on the data step when %s', async (_case, handler, message) => {
+      ['the API refuses it otherwise', () => new Response('', { status: 400 }), 'por un error del servidor'],
+    ])('alerts and stays on the data step, keeping nothing to send, when %s', async (_case, handler, message) => {
       const rendered = await render()
       const { form } = rendered
       await fillContributor(form)
@@ -794,10 +929,86 @@ describe('AddTreeForm', () => {
       mockFetch({ '/aportes': handler })
       vi.spyOn(console, 'error').mockImplementation(() => {})
       const alert = vi.spyOn(window.Arbolado, 'alert')
-      await click(form, '[js-submit-btn]')
+      await send(form)
       expect(alert.mock.lastCall?.slice(0, 2)).toEqual(['danger', expect.stringContaining(message)])
       expect(currentStep(form)).toBe('data')
       expect(window.Arbolado.dataSource.syncNewTrees).not.toHaveBeenCalled()
+      expect(await window.Arbolado.outbox.list()).toEqual([])
+    })
+
+    it.each([
+      ['the API answers with an error', () => { mockFetch({ '/aportes': () => new Response('', { status: 500 }) }) }],
+      ['the request fails', () => { mockFetch({ '/aportes': () => { throw new TypeError('Failed to fetch') } }) }],
+      ['sending times out', () => { vi.spyOn(window.Arbolado, 'uploadAPI').mockRejectedValue(new DOMException('', 'TimeoutError')) }],
+    ])('keeps the tree to send it later when %s', async (_case, fail) => {
+      const rendered = await render()
+      const { form } = rendered
+      await fillContributor(form)
+      await fillLocation(rendered)
+      await fillSpecies(form)
+      fail()
+      vi.spyOn(console, 'error').mockImplementation(() => {})
+      const alert = vi.spyOn(window.Arbolado, 'alert')
+      await send(form)
+      expect(alert).not.toHaveBeenCalled()
+      expect(currentStep(form)).toBe('end')
+      expect(hidden(form, '[js-end-queued]')).toBe(false)
+      expect(hidden(form, '[js-end-sent]')).toBe(true)
+      const [tree] = await window.Arbolado.outbox.list()
+      expect(tree.path).toBe('/aportes')
+      expect(tree.fields).toContainEqual(['email', 'ana@example.com'])
+      expect(tree.summary).toEqual([['Especie', 'Jacarandá (Jacaranda mimosifolia)'], ['Coordenadas', '-34.6, -58.4']])
+    })
+
+    it('sends the tree once when "send" is tapped twice', async () => {
+      const rendered = await render()
+      const { form } = rendered
+      await fillContributor(form)
+      await fillLocation(rendered)
+      await fillSpecies(form)
+      const fetchMock = mockFetch({ '/aportes': () => ({}) })
+      $<HTMLButtonElement>(form, '[js-submit-btn]').click()
+      await send(form)
+      expect(fetchMock.mock.calls.filter(([url]) => url.toString().endsWith('/aportes'))).toHaveLength(1)
+    })
+
+    it('sends a censist tree with its session instead of a captcha, and an ID against duplicates', async () => {
+      const rendered = await render()
+      const { form } = rendered
+      const usuarios = mockFetch({ '/especies': () => SPECIES, '/usuarios': () => ({ slug: 'municip-colon' }) })
+      await click(form, '[js-tab-btn="code"]')
+      type(form, 'code', 'ABC123')
+      await next(form)
+      const [, init] = usuarios.mock.calls.find(([url]) => url.toString().endsWith('/usuarios'))!
+      expect(init?.credentials).toBe('include')
+      expect((init!.body as FormData).get('remember')).toBe('1')
+      await fillLocation(rendered)
+      await next(form) // Images
+      await fillSpecies(form)
+      check(form, 'place', 'plantera')
+      const fetchMock = mockFetch({ '/arboles': () => ({}) })
+      await send(form)
+      const body = postedBody(fetchMock, '/arboles')
+      expect(body.has('captcha')).toBe(false)
+      expect(body.get('uuid')).toMatch(/^[0-9a-f-]{36}$/)
+      expect(hidden(form, '[js-end-sent]')).toBe(false)
+      expect(await window.Arbolado.outbox.list()).toEqual([])
+    })
+
+    it('shows that it is sending the tree, with its progress', async () => {
+      const rendered = await render()
+      const { form } = rendered
+      await fillContributor(form)
+      await fillLocation(rendered)
+      await fillSpecies(form)
+      mockFetch({ '/aportes': () => ({}) })
+      const loading = vi.fn()
+      const progress = vi.fn()
+      document.addEventListener('arbolado:loading', loading)
+      document.addEventListener('arbolado:loading/progress', progress)
+      await send(form)
+      expect(loading.mock.calls[0][0].detail).toEqual({ loading: true, text: 'Enviando el árbol' })
+      expect(progress).toHaveBeenCalled()
     })
 
     it('"add another" starts over centered on the last tree', async () => {
@@ -807,7 +1018,7 @@ describe('AddTreeForm', () => {
       await fillLocation(rendered)
       await fillSpecies(form)
       mockFetch({ '/aportes': () => ({}) })
-      await click(form, '[js-submit-btn]')
+      await send(form)
       await click(form, '[js-reset-btn]')
 
       expect(geoInput.clear).toHaveBeenCalled()
@@ -816,6 +1027,249 @@ describe('AddTreeForm', () => {
       expect(geoInput.setCenter).toHaveBeenLastCalledWith(-34.6, -58.4)
       expect(hidden(form, '[js-reset-btn]')).toBe(true)
       expect(hidden(form, '[js-next-btn]')).toBe(false)
+    })
+  })
+
+  describe('drafts', () => {
+    /**
+     * Reads the saved draft, once the form's pending saves are done.
+     *
+     * @param form - The form.
+     * @return The draft, or undefined.
+     */
+    const savedDraft = async (form: AddTreeForm) => {
+      await draftSaved(form)
+      return Database.get<{ step: string, fields: [string, string][], coordinates: string | null }>(STORE_NAMES.drafts, STORE_KEYS.drafts.addTree)
+    }
+
+    /**
+     * Reads the saved draft's photos, once the form's pending saves are done.
+     *
+     * @param form - The form.
+     * @return The photos, or undefined.
+     */
+    const savedPhotos = async (form: AddTreeForm) => {
+      await draftSaved(form)
+      return Database.get<{ images: File[], speciesImages: { image: File, type: string }[] }>(STORE_NAMES.drafts, STORE_KEYS.drafts.addTreePhotos)
+    }
+
+    /**
+     * Closes the page and opens it again: the form is replaced by a new one, which finds the draft.
+     *
+     * @param form - The form on the page.
+     * @return The new form, showing the draft notice.
+     */
+    const reload = async (form: AddTreeForm) => {
+      form.remove()
+      await draftSaved(form)
+      return render({ draft: true })
+    }
+
+    /**
+     * Fills a contributor's tree up to the data step, with some data.
+     *
+     * @param rendered - The rendered form.
+     */
+    const fillTree = async (rendered: Rendered) => {
+      await fillContributor(rendered.form)
+      await fillLocation(rendered)
+      await fillSpecies(rendered.form, 1)
+      type(rendered.form, 'height', '4,5')
+      check(rendered.form, 'health', 'hongos')
+      $(rendered.form, '[name="height"]').dispatchEvent(new Event('change', { bubbles: true }))
+    }
+
+    it('saves nothing until something about the tree is filled', async () => {
+      const { form } = await render()
+      await fillContributor(form)
+      expect(await savedDraft(form)).toBeUndefined()
+    })
+
+    it('saves the tree as it is filled', async () => {
+      const rendered = await render()
+      await fillTree(rendered)
+      const draft = await savedDraft(rendered.form)
+      expect(draft?.step).toBe('data')
+      expect(draft?.coordinates).toBe('-34.6,-58.4')
+      expect(draft?.fields).toEqual(expect.arrayContaining([['email', 'ana@example.com'], ['height', '4,5'], ['health', 'hongos']]))
+    })
+
+    it('saves what is typed when the page is hidden, as it may be closed', async () => {
+      const rendered = await render()
+      await fillTree(rendered)
+      // Typed, but still focused: no change event yet
+      type(rendered.form, 'notes', 'Al lado de la parada')
+      vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden')
+      document.dispatchEvent(new Event('visibilitychange'))
+      expect((await savedDraft(rendered.form))?.fields).toContainEqual(['notes', 'Al lado de la parada'])
+    })
+
+    it('offers to continue the tree after closing the page, on the step it was on', async () => {
+      const rendered = await render()
+      await fillTree(rendered)
+      const { form, geoInput } = await reload(rendered.form)
+
+      const notice = $<HTMLElement>(form, '[js-draft-notice]')
+      expect(notice.textContent).toContain('Tenés un árbol sin terminar')
+      expect(currentStep(form)).toBeUndefined()
+      expect(hidden(form, '[js-next-btn]')).toBe(true)
+      // Its text describes the buttons, read when they get the focus
+      expect(document.activeElement).toBe($(form, '[js-draft-restore]'))
+      expect($(form, '[js-draft-restore]').getAttribute('aria-describedby')).toBe($(form, '[js-draft-text]').id)
+
+      await click(form, '[js-draft-restore]')
+      expect(hidden(form, '[js-draft-notice]')).toBe(true)
+      expect(currentStep(form)).toBe('data')
+      expect($(form, '[name="email"]').value).toBe('ana@example.com')
+      expect($(form, '[name="height"]').value).toBe('4,5')
+      expect($(form, '[name="health"][value="hongos"]').checked).toBe(true)
+      expect($<SpeciesSelect>(form, 'arbolado-species-select').value).toEqual(SPECIES[1])
+      expect(geoInput.setValue).toHaveBeenCalledWith({ lat: -34.6, lng: -58.4 })
+
+      // It's sent as if it had been filled now
+      const fetchMock = mockFetch({ '/aportes': () => ({}) })
+      await send(form)
+      const body = postedBody(fetchMock, '/aportes')
+      expect(body.get('email')).toBe('ana@example.com')
+      expect(body.get('speciesUrl')).toBe(SPECIES[1].url)
+      expect(body.get('height')).toBe('4.5')
+      expect(body.get('coordinates')).toBe('-34.6,-58.4')
+    })
+
+    it('leaves out who adds the tree unless remembered, and asks for it again', async () => {
+      const rendered = await render()
+      $(rendered.form, '[js-input=remember]').checked = false
+      await fillTree(rendered)
+      const draft = await savedDraft(rendered.form)
+      const names = draft?.fields.map(([name]) => name)
+      for (const name of ['email', 'name', 'website', 'remember']) expect(names).not.toContain(name)
+
+      const { form } = await reload(rendered.form)
+      expect($(form, '[js-draft-text]').textContent).toContain('Vas a tener que volver a ingresar tus datos.')
+      await click(form, '[js-draft-restore]')
+      expect(currentStep(form)).toBe('id')
+      expect($(form, '[name="email"]').value).toBe('')
+      expect($(form, '[js-input=remember]').checked).toBe(false)
+      expect($(form, '[name="height"]').value).toBe('4,5')
+      // Once filled, it goes on where the user left
+      await fillContributor(form)
+      expect(currentStep(form)).toBe('data')
+    })
+
+    it('validates the code asked for again before going on', async () => {
+      const rendered = await render()
+      $(rendered.form, '[js-input=remember]').checked = false
+      await fillCensist(rendered.form, 'cihe')
+      await fillLocation(rendered)
+      const { form } = await reload(rendered.form)
+      await click(form, '[js-draft-restore]')
+      expect(currentStep(form)).toBe('id')
+      expect($<TabGroup>(form, '[js-tabgroup=personal-data]').currentTab()).toBe('code')
+      expect($(form, '[js-input=code]').value).toBe('')
+
+      const fetchMock = mockFetch({ '/especies': () => SPECIES, '/usuarios': () => ({ slug: 'cihe' }) })
+      type(form, 'code', 'ABC123')
+      await next(form)
+      expect(postedBody(fetchMock, '/usuarios').get('code')).toBe('ABC123')
+      expect(currentStep(form)).toBe('images')
+    })
+
+    it('keeps the empty planter switch on', async () => {
+      const rendered = await render()
+      const { form } = rendered
+      await fillCensist(form, 'cihe')
+      await fillLocation(rendered)
+      await next(form) // Images
+      await click(form, '[name="empty-planter"]')
+      await next(form)
+      expect(currentStep(form)).toBe('data')
+      check(form, 'place', 'plantera')
+      $(form, '[name="place"]').dispatchEvent(new Event('change', { bubbles: true }))
+      const reloaded = await reload(form)
+      await click(reloaded.form, '[js-draft-restore]')
+      expect($(reloaded.form, '[name="empty-planter"]').checked).toBe(true)
+      expect($<HTMLButtonElement>(reloaded.form, '[js-species-select-btn]').disabled).toBe(true)
+      expect(hidden(reloaded.form, '[js-input-wrapper="height"]')).toBe(true)
+    })
+
+    it('discarding it starts over and forgets it', async () => {
+      const rendered = await render()
+      await fillTree(rendered)
+      const { form } = await reload(rendered.form)
+      await click(form, '[js-draft-discard]')
+      expect(hidden(form, '[js-draft-notice]')).toBe(true)
+      // The contributor's data was remembered
+      expect(currentStep(form)).toBe('location')
+      expect($(form, '[name="height"]').value).toBe('')
+      expect(await savedDraft(form)).toBeUndefined()
+    })
+
+    it('only offers it once per page load', async () => {
+      const rendered = await render()
+      await fillTree(rendered)
+      const { form } = await reload(rendered.form)
+      await click(form, '[js-draft-restore]')
+      const modal = $<Modal>(form, '[js-modal]')
+      modal.hide()
+      modal.show()
+      await settle()
+      expect(hidden(form, '[js-draft-notice]')).toBe(true)
+      expect(currentStep(form)).toBe('data')
+    })
+
+    it('is forgotten once the tree is sent', async () => {
+      const rendered = await render()
+      await fillTree(rendered)
+      mockFetch({ '/aportes': () => ({}) })
+      await send(rendered.form)
+      expect(await savedDraft(rendered.form)).toBeUndefined()
+      expect(await savedPhotos(rendered.form)).toBeUndefined()
+    })
+
+    it('is forgotten once the tree is kept to be sent later', async () => {
+      const rendered = await render()
+      await fillTree(rendered)
+      mockFetch({ '/aportes': () => { throw new TypeError('Failed to fetch') } })
+      vi.spyOn(console, 'error').mockImplementation(() => {})
+      await send(rendered.form)
+      expect(await savedDraft(rendered.form)).toBeUndefined()
+      expect(await window.Arbolado.outbox.list()).toHaveLength(1)
+    })
+
+    it('keeps it when the API refuses the tree', async () => {
+      const rendered = await render()
+      await fillTree(rendered)
+      mockFetch({ '/aportes': () => new Response('', { status: 422 }) })
+      await send(rendered.form)
+      expect(await savedDraft(rendered.form)).toBeDefined()
+    })
+
+    it('saves the photos and restores them', async () => {
+      // fake-indexeddb turns jsdom's Files into plain objects: give back the ones saved, as browsers do
+      const put = vi.spyOn(Database, 'put')
+      const get = Database.get.bind(Database)
+      vi.spyOn(Database, 'get').mockImplementation(async (storeName, key) => {
+        if (key !== STORE_KEYS.drafts.addTreePhotos) return get(storeName, key)
+        return [...put.mock.calls].reverse().find(([, , putKey]) => putKey === key)?.[1]
+      })
+      const rendered = await render()
+      await fillCensist(rendered.form, 'cihe')
+      await fillLocation(rendered)
+      selectFiles($(rendered.form, '[js-input="images[]"]'), 2)
+      await next(rendered.form)
+      await click(rendered.form, '[js-tab-btn="auto"]')
+      selectFiles($(rendered.form, '[js-input="species-images[]"]'), 1)
+      $(rendered.form, '[js-species-images] [value="leaf"]').click()
+      const photos = await savedPhotos(rendered.form)
+      expect(photos?.images).toHaveLength(2)
+      expect(photos?.speciesImages.map(({ type }) => type)).toEqual(['leaf'])
+
+      const { form } = await reload(rendered.form)
+      await click(form, '[js-draft-restore]')
+      expect(currentStep(form)).toBe('species')
+      expect(form.querySelectorAll('[js-images] [js-image]')).toHaveLength(2)
+      expect(form.querySelectorAll('[js-species-images] [js-species-image]')).toHaveLength(1)
+      expect($(form, '[js-species-images] [value="leaf"]').checked).toBe(true)
     })
   })
 })

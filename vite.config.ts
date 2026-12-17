@@ -1,6 +1,9 @@
 import { defineConfig } from 'vitest/config'
 
+import serviceWorkerPlugin from './scripts/serviceWorkerPlugin'
+
 export default defineConfig({
+  plugins: [serviceWorkerPlugin()],
   server: {
     allowedHosts: ["dev.ares.uy"],
   },

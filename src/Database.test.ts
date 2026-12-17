@@ -1,11 +1,32 @@
 import { describe, expect, it } from 'vitest'
 
-import { Database, STORE_NAMES } from './Database'
+import { Database, DB_NAME, STORE_KEYS, STORE_NAMES } from './Database'
 
 describe('Database', () => {
   it('stores and reads back a value by key', async () => {
     await Database.put(STORE_NAMES.meta, '2026-01-01', 'lastSync')
     expect(await Database.get(STORE_NAMES.meta, 'lastSync')).toBe('2026-01-01')
+  })
+
+  it('adds the drafts and outbox stores to a database from version 1, keeping its trees', async () => {
+    // Created as the previous version did, before Database opens it
+    await new Promise<void>((resolve, reject) => {
+      const request = indexedDB.open(DB_NAME, 1)
+      request.addEventListener('upgradeneeded', () => {
+        request.result.createObjectStore(STORE_NAMES.trees).put('cached', STORE_KEYS.trees.all)
+        request.result.createObjectStore(STORE_NAMES.meta)
+      })
+      request.addEventListener('success', () => {
+        request.result.close()
+        resolve()
+      })
+      request.addEventListener('error', () => reject(request.error))
+    })
+    expect(await Database.get(STORE_NAMES.trees, STORE_KEYS.trees.all)).toBe('cached')
+    await Database.put(STORE_NAMES.drafts, { step: 'data' }, STORE_KEYS.drafts.addTree)
+    expect(await Database.get(STORE_NAMES.drafts, STORE_KEYS.drafts.addTree)).toEqual({ step: 'data' })
+    await Database.put(STORE_NAMES.outbox, { uuid: 'a' }, 'a')
+    expect(await Database.getAll(STORE_NAMES.outbox)).toEqual([{ uuid: 'a' }])
   })
 
   it('returns undefined for a missing key', async () => {

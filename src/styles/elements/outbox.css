@@ -1,0 +1,127 @@
+/* Trees waiting to be sent, at the top of the add tree form */
+.outbox {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  margin-bottom: 1rem;
+}
+
+.outbox__summary {
+  align-items: center;
+  border-radius: var(--radius);
+  cursor: pointer;
+  display: flex;
+  font-weight: 600;
+  gap: .5rem;
+  padding: .5rem .75rem;
+
+  &:focus-visible {
+    box-shadow: var(--focus-ring);
+    outline: 0;
+  }
+}
+
+.outbox__body {
+  border-top: 1px solid var(--color-border);
+  padding: .75rem;
+}
+
+.outbox__list {
+  display: flex;
+  flex-direction: column;
+  gap: .75rem;
+  margin-bottom: .75rem;
+}
+
+.outbox__tree {
+  background-color: var(--color-bg-light);
+  border-radius: var(--radius);
+  padding: .75rem;
+}
+
+.outbox__tree-title {
+  font-weight: 600;
+  margin-bottom: .25rem;
+}
+
+/* Label and value on one line each */
+.outbox__tree-data {
+  column-gap: .5rem;
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  margin-bottom: .5rem;
+
+  dt {
+    color: var(--color-text-muted);
+    font-weight: normal;
+  }
+
+  dd {
+    margin: 0;
+    overflow-wrap: anywhere;
+  }
+}
+
+.outbox__tree-error {
+  margin-bottom: .5rem;
+}
+
+/* Number of trees waiting, on the top right corner of the add tree button */
+.outbox-badge {
+  background-color: var(--color-primary-strong);
+  border-radius: .5rem;
+  box-shadow: 0 0 0 2px var(--color-bg);
+  color: var(--color-bg);
+  font-size: .625rem;
+  font-weight: 700;
+  line-height: 1rem;
+  min-width: 1rem;
+  padding: 0 .25rem;
+  position: absolute;
+  right: 1px;
+  text-align: center;
+  top: 1px;
+
+  &[hidden] {
+    display: none;
+  }
+
+  /* A ring grows out of it while the trees are being sent */
+  &[sending] {
+    animation: outbox-badge-sending 1.2s ease-out infinite;
+  }
+}
+
+@keyframes outbox-badge-sending {
+  from {
+    box-shadow: 0 0 0 2px var(--color-bg), 0 0 0 2px var(--color-primary-strong);
+  }
+
+  to {
+    box-shadow: 0 0 0 2px var(--color-bg), 0 0 0 6px transparent;
+  }
+}
+
+/* Without motion, a still ring */
+@media (prefers-reduced-motion: reduce) {
+  .outbox-badge[sending] {
+    animation: none;
+    box-shadow: 0 0 0 2px var(--color-bg), 0 0 0 4px var(--color-primary-strong);
+  }
+}
+
+/* Mapbox clips its buttons: the ring while sending goes past the edge */
+.mapboxgl-ctrl-group button:has(> .outbox-badge) {
+  overflow: visible;
+  position: relative;
+}
+
+/* Windows high contrast mode drops backgrounds: keep the number readable */
+@media (forced-colors: active) {
+  .outbox-badge {
+    border: 1px solid CanvasText;
+  }
+
+  .outbox-badge[sending] {
+    border-style: dashed;
+  }
+}

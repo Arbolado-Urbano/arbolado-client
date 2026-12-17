@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import Arbolado from './Arbolado'
+import { Database, STORE_KEYS, STORE_NAMES } from './Database'
 import { mockFetch, setupArbolado, SPECIES } from './test/helpers'
 
 describe('Arbolado', () => {
@@ -9,6 +10,12 @@ describe('Arbolado', () => {
   beforeEach(async () => {
     arbolado = await setupArbolado()
   })
+
+  /** Waits for the species copy the setup's load keeps, and deletes it, as on a device that never loaded them. */
+  const forgetSpecies = async () => {
+    await vi.waitFor(async () => expect(await Database.get(STORE_NAMES.meta, STORE_KEYS.meta.species)).toBeDefined())
+    await Database.delete(STORE_NAMES.meta, STORE_KEYS.meta.species)
+  }
 
   describe('loadSpecies', () => {
     it('keeps only species with a URL and a scientific name', async () => {
@@ -21,12 +28,42 @@ describe('Arbolado', () => {
     })
 
     it('shows an alert and leaves species undefined when the API fails', async () => {
+      await forgetSpecies()
       mockFetch({ '/especies': () => new Response('boom', { status: 500 }) })
       vi.spyOn(console, 'error').mockImplementation(() => {})
       arbolado = new Arbolado()
       await vi.waitFor(() => expect(document.querySelector('arbolado-alert')).not.toBeNull())
       expect(arbolado.species).toBeUndefined()
       expect(document.querySelector('arbolado-alert')?.classList).toContain('alert-danger')
+    })
+
+    it('uses the copy kept from the last load when the API fails', async () => {
+      await vi.waitFor(async () => expect(await Database.get(STORE_NAMES.meta, STORE_KEYS.meta.species)).toHaveLength(4))
+      mockFetch({ '/especies': () => new Response('boom', { status: 500 }) })
+      vi.spyOn(console, 'error').mockImplementation(() => {})
+      await arbolado.loadSpecies()
+      expect(arbolado.species?.map(species => species.id)).toEqual([1, 2, 3, 4])
+      expect(document.querySelector('arbolado-alert')).toBeNull()
+    })
+
+    it('uses the copy without asking the API while offline', async () => {
+      await vi.waitFor(async () => expect(await Database.get(STORE_NAMES.meta, STORE_KEYS.meta.species)).toHaveLength(4))
+      const fetchMock = mockFetch({ '/especies': () => [] })
+      vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false)
+      const loaded = vi.fn()
+      document.addEventListener('arbolado:species/loaded', loaded)
+      await arbolado.loadSpecies()
+      expect(fetchMock).not.toHaveBeenCalled()
+      expect(arbolado.species).toHaveLength(4)
+      expect(loaded).toHaveBeenCalledOnce()
+    })
+
+    it('shows an alert when offline with no copy', async () => {
+      await forgetSpecies()
+      vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false)
+      arbolado = new Arbolado()
+      await vi.waitFor(() => expect(document.querySelector('arbolado-alert')).not.toBeNull())
+      expect(arbolado.species).toBeUndefined()
     })
 
     it('toggles the loading state around the request', async () => {
@@ -81,6 +118,116 @@ describe('Arbolado', () => {
       document.addEventListener('arbolado:loading', event => states.push(event.detail.loading))
       await expect(arbolado.fetchAPI('/arboles')).rejects.toThrow('offline')
       expect(states).toEqual([true, false])
+    })
+
+    it('gives up when the response takes too long to start arriving', async () => {
+      vi.useFakeTimers()
+      // Never answers, but stops when aborted, like the real one
+      vi.stubGlobal('fetch', vi.fn((_url: string, init: RequestInit) => new Promise((_resolve, reject) => {
+        init.signal!.addEventListener('abort', () => reject(init.signal!.reason))
+      })))
+      const states: boolean[] = []
+      document.addEventListener('arbolado:loading', event => states.push(event.detail.loading))
+      const request = arbolado.fetchAPI('/arboles')
+      const result = expect(request).rejects.toSatisfy(Arbolado.isTimeout)
+      vi.advanceTimersByTime(Arbolado.FETCH_TIMEOUT)
+      await result
+      expect(states).toEqual([true, false])
+      vi.useRealTimers()
+    })
+
+    it('takes a custom timeout', async () => {
+      vi.useFakeTimers()
+      vi.stubGlobal('fetch', vi.fn((_url: string, init: RequestInit) => new Promise((_resolve, reject) => {
+        init.signal!.addEventListener('abort', () => reject(init.signal!.reason))
+      })))
+      const request = arbolado.fetchAPI('/arboles', { timeout: 1000 })
+      const result = expect(request).rejects.toSatisfy(Arbolado.isTimeout)
+      vi.advanceTimersByTime(1000)
+      await result
+      vi.useRealTimers()
+    })
+  })
+
+  describe('uploadAPI', () => {
+    it('posts the body to the API and returns its response', async () => {
+      const fetchMock = mockFetch({ '/arboles': () => ({ id: 1 }) })
+      const body = new FormData()
+      body.set('species', 'Tipuana tipu')
+      const response = await arbolado.uploadAPI('/arboles', body)
+      expect(response.status).toBe(200)
+      expect(response.headers.get('Content-Type')).toBe('application/json')
+      expect(await response.json()).toEqual({ id: 1 })
+      const [url, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit]
+      expect(url).toBe('https://api.test/arboles')
+      expect(init.method).toBe('POST')
+      expect(init.body).toBe(body)
+      expect((init.headers as Headers).get('Accept')).toBe('application/json')
+    })
+
+    it('returns error responses instead of rejecting', async () => {
+      mockFetch({ '/arboles': () => new Response('', { status: 422 }) })
+      const response = await arbolado.uploadAPI('/arboles', new FormData())
+      expect(response.status).toBe(422)
+    })
+
+    it('shows the loader with its text and the upload progress', async () => {
+      mockFetch({ '/arboles': () => ({}) })
+      const loading: { loading: boolean, text?: string }[] = []
+      const progress: number[] = []
+      const onProgress = vi.fn()
+      document.addEventListener('arbolado:loading', event => loading.push(event.detail))
+      document.addEventListener('arbolado:loading/progress', event => progress.push(event.detail.progress))
+      await arbolado.uploadAPI('/arboles', new FormData(), { loadingText: 'Enviando el árbol', onProgress })
+      expect(loading).toEqual([{ loading: true, text: 'Enviando el árbol' }, { loading: false }])
+      expect(progress[0]).toBe(0)
+      expect(progress[progress.length - 1]).toBe(1)
+      expect(onProgress.mock.calls.map(([value]) => value)).toEqual(progress)
+    })
+
+    it('neither shows the loader nor its progress when loadingIndicator is false', async () => {
+      mockFetch({ '/arboles': () => ({}) })
+      const listener = vi.fn()
+      document.addEventListener('arbolado:loading', listener)
+      document.addEventListener('arbolado:loading/progress', listener)
+      const onProgress = vi.fn()
+      await arbolado.uploadAPI('/arboles', new FormData(), { loadingIndicator: false, onProgress })
+      expect(listener).not.toHaveBeenCalled()
+      expect(onProgress).toHaveBeenCalled()
+    })
+
+    it('rejects and hides the loader when the connection fails', async () => {
+      mockFetch({ '/arboles': () => { throw new TypeError('Failed to fetch') } })
+      const states: boolean[] = []
+      document.addEventListener('arbolado:loading', event => states.push(event.detail.loading))
+      await expect(arbolado.uploadAPI('/arboles', new FormData())).rejects.toThrow(TypeError)
+      expect(states).toEqual([true, false])
+    })
+
+    it('gives up when the upload stalls', async () => {
+      vi.useFakeTimers()
+      const abort = vi.fn()
+      // Sends nothing and never answers. Aborting ends it, like the real one
+      vi.stubGlobal('XMLHttpRequest', class extends EventTarget {
+        upload = new EventTarget()
+        open() {}
+        setRequestHeader() {}
+        send() {}
+        abort() {
+          abort()
+          this.dispatchEvent(new ProgressEvent('loadend'))
+        }
+      })
+      const states: boolean[] = []
+      document.addEventListener('arbolado:loading', event => states.push(event.detail.loading))
+      const result = expect(arbolado.uploadAPI('/arboles', new FormData())).rejects.toSatisfy(Arbolado.isTimeout)
+      vi.advanceTimersByTime(Arbolado.UPLOAD_STALL_TIMEOUT - 1)
+      expect(abort).not.toHaveBeenCalled()
+      vi.advanceTimersByTime(1)
+      await result
+      expect(abort).toHaveBeenCalledOnce()
+      expect(states).toEqual([true, false])
+      vi.useRealTimers()
     })
   })
 

@@ -20,5 +20,7 @@
     "noUnusedParameters": true,
     "noFallthroughCasesInSwitch": true
   },
-  "include": ["src"]
+  "include": ["src"],
+  // The service worker runs in a worker, not a page: tsconfig.sw.json checks it
+  "exclude": ["src/serviceWorker/sw.ts"]
 }

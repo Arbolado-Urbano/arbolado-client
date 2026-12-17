@@ -1,7 +1,12 @@
 export const DB_NAME = "arboladoUrbano"
-export const STORE_NAMES = { trees: "trees", meta: "meta" } as const
-export const STORE_KEYS = { meta: { lastSync: "lastSync" }, trees: { all: "all" } } as const
-const DB_VERSION = 1
+export const STORE_NAMES = { trees: "trees", meta: "meta", drafts: "drafts", outbox: "outbox" } as const
+/** Keys of the values stored in each store. Drafts keep their photos apart, so saving a field doesn't rewrite them. */
+export const STORE_KEYS = {
+  meta: { lastSync: "lastSync", species: "species" },
+  trees: { all: "all" },
+  drafts: { addTree: "addTree", addTreePhotos: "addTreePhotos" },
+} as const
+const DB_VERSION = 3
 
 type StoreName = (typeof STORE_NAMES)[keyof typeof STORE_NAMES]
 
@@ -23,6 +28,14 @@ export class Database {
           if (event.oldVersion < 1) {
             db.createObjectStore(STORE_NAMES.trees)
             db.createObjectStore(STORE_NAMES.meta)
+          }
+          if (event.oldVersion < 2) {
+            // The tree being added, saved as it's filled in case the page is closed
+            db.createObjectStore(STORE_NAMES.drafts)
+          }
+          if (event.oldVersion < 3) {
+            // Trees waiting to be sent, by their UUID
+            db.createObjectStore(STORE_NAMES.outbox)
           }
         })
         request.addEventListener("blocked", () => {

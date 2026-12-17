@@ -29,6 +29,8 @@
 @import './elements/address-lookup.css' layer(components);
 @import './elements/alert.css' layer(components);
 @import './elements/captcha.css' layer(components);
+@import './elements/connection-status.css' layer(components);
+@import './elements/outbox.css' layer(components);
 @import './elements/geo-input.css' layer(components);
 @import './elements/icon.css' layer(components);
 @import './elements/img-crop.css' layer(components);

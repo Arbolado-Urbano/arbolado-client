@@ -139,11 +139,11 @@ export default class GeoInput extends HTMLElement {
   }
 
   /**
-  * Sets the given latLng as the current value and sets a marker on the map for those coordinates
-  * 
-  * @param latLng - Latitude and longitude coordinates
-  */
-  private setValue = (latLng?: { lat: number, lng: number }) => {
+   * Sets the given coordinates as the value and puts a marker on the map there, or clears both.
+   *
+   * @param latLng - Latitude and longitude, or nothing to clear the value.
+   */
+  setValue = (latLng?: { lat: number, lng: number }) => {
     if (!latLng) {
       if (this.marker) this.marker.remove()
       this.value = null
