@@ -18,16 +18,16 @@
     "test:watch": "vitest"
   },
   "dependencies": {
-    "lucide": "1.89.0",
-    "mapbox-gl": "3.36.1"
+    "lucide": "1.91.0",
+    "mapbox-gl": "3.37.0"
   },
   "devDependencies": {
     "@types/cloudflare-turnstile": "0.2.2",
     "fake-indexeddb": "6.2.9",
-    "jsdom": "31.0.1",
-    "oxlint": "1.97.0",
+    "jsdom": "31.3.0",
+    "oxlint": "1.98.0",
     "typescript": "7.0.2",
-    "vite": "8.4.2",
+    "vite": "8.4.3",
     "vitest": "5.1.2"
   }
 }
