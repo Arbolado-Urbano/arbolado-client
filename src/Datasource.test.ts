@@ -84,6 +84,7 @@ describe('Datasource', () => {
       await vi.waitFor(async () => {
         expect(await Database.get(STORE_NAMES.meta, STORE_KEYS.meta.lastSync)).toBe(LAST_MODIFIED)
       })
+      expect(await Database.get(STORE_NAMES.meta, STORE_KEYS.meta.lastFullSync)).toBeCloseTo(Date.now(), -4)
       const stored = await Database.get<Map<number, unknown>>(STORE_NAMES.trees, STORE_KEYS.trees.all)
       expect([...stored!.keys()]).toEqual([1, 2, 3])
     })
@@ -153,6 +154,7 @@ describe('Datasource', () => {
       const cached = new Map(TREES.slice(0, 2).map(tree => [tree.id, tree]))
       await Database.put(STORE_NAMES.trees, cached, STORE_KEYS.trees.all)
       await Database.put(STORE_NAMES.meta, LAST_MODIFIED, STORE_KEYS.meta.lastSync)
+      await Database.put(STORE_NAMES.meta, Date.now(), STORE_KEYS.meta.lastFullSync)
     })
 
     it('reads trees from IndexedDB and asks the API only for changes since the last sync', async () => {
@@ -161,6 +163,37 @@ describe('Datasource', () => {
       await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledOnce())
       const url = new URL(fetchMock.mock.calls[0]![0].toString())
       expect(url.searchParams.get('fecha')).toBe(LAST_MODIFIED)
+    })
+
+    it.each([
+      ['more than 7 days ago', Date.now() - 8 * 24 * 60 * 60 * 1000],
+      ['never', undefined],
+    ])('downloads every tree again, replacing the cached ones, when the last full download was %s', async (_when, lastFullSync) => {
+      if (lastFullSync === undefined) {
+        await Database.delete(STORE_NAMES.meta, STORE_KEYS.meta.lastFullSync)
+      } else {
+        await Database.put(STORE_NAMES.meta, lastFullSync, STORE_KEYS.meta.lastFullSync)
+      }
+      const newSync = 'Tue, 02 Dec 2026 10:00:00 GMT'
+      fetchMock = mockFetch({
+        '/arboles': () => jsonResponse(TREES.slice(1), { headers: { 'Last-Modified': newSync } }),
+      })
+      const listener = vi.fn()
+      document.addEventListener('arbolado:trees/update', listener)
+      // The cached trees show right away
+      expect(await loadIds(datasource)).toEqual([1, 2])
+      await vi.waitFor(() => expect(listener).toHaveBeenCalledOnce())
+      document.removeEventListener('arbolado:trees/update', listener)
+      const url = new URL(fetchMock.mock.calls[0]![0].toString())
+      expect(url.searchParams.has('fecha')).toBe(false)
+      // Tree 1 isn't in the new list, so it's gone
+      expect(await loadIds(datasource)).toEqual([2, 3])
+      await vi.waitFor(async () => {
+        expect(await Database.get(STORE_NAMES.meta, STORE_KEYS.meta.lastSync)).toBe(newSync)
+      })
+      expect(await Database.get(STORE_NAMES.meta, STORE_KEYS.meta.lastFullSync)).toBeCloseTo(Date.now(), -4)
+      const stored = await Database.get<Map<number, unknown>>(STORE_NAMES.trees, STORE_KEYS.trees.all)
+      expect([...stored!.keys()]).toEqual([2, 3])
     })
 
     /** Loads from the cache and waits for the background sync it starts to finish. */

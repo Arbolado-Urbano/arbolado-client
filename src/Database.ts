@@ -2,7 +2,7 @@ export const DB_NAME = "arboladoUrbano"
 export const STORE_NAMES = { trees: "trees", meta: "meta", drafts: "drafts", outbox: "outbox" } as const
 /** Keys of the values stored in each store. Drafts keep their photos apart, so saving a field doesn't rewrite them. */
 export const STORE_KEYS = {
-  meta: { lastSync: "lastSync", species: "species" },
+  meta: { lastSync: "lastSync", lastFullSync: "lastFullSync", species: "species" },
   trees: { all: "all" },
   drafts: { addTree: "addTree", addTreePhotos: "addTreePhotos" },
 } as const

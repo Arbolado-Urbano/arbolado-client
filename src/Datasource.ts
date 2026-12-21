@@ -9,7 +9,10 @@ import Alert from "./elements/Alert/Alert"
 
 type TreeMap = Map<number, Trees[number]>
 
+/** Milliseconds between checks for new trees. */
 const SYNC_INTERVAL = 900000 // 15 minutes
+/** Milliseconds after which the whole tree list is downloaded again instead of only the changes, so the cache can't drift from the API (missed deletions, edited history...). */
+const FULL_SYNC_INTERVAL = 7 * 24 * 60 * 60 * 1000 // 7 days
 /** Milliseconds before retrying a failed load of the trees, doubled on each failure. */
 const RETRY_DELAY = 10000
 /** Longest wait between retries of a failed load of the trees. */
@@ -84,20 +87,48 @@ export class Datasource {
 
   /**
    * Stores a list of trees in the IndexedDB and the "lastSync" date.
-   * Deleted trees won't get stored.
    * Replaces what was previously stored.
    *
    * @param trees - List of trees to store.
    * @param lastSync - Last synchronization date string.
-   * @return Promise that resolves once both values are stored, or rejects if storing the trees fails (then "lastSync" is left untouched).
+   * @param fullSync - Whether the trees are a whole list just downloaded from the API, to record when that happened.
+   * @return Promise that resolves once the values are stored, or rejects if storing the trees fails (then the sync dates are left untouched).
    */
-  private storeData = async (trees: TreeMap, lastSync?: string | null) => {
+  private storeData = async (trees: TreeMap, lastSync?: string | null, fullSync = false) => {
     await Database.put(STORE_NAMES.trees, trees, STORE_KEYS.trees.all)
-    // Update lastSync value only after the trees have been stored, so it never marks an incomplete cache as valid
+    // Update the sync dates only after the trees have been stored, so they never mark an incomplete cache as valid
     if (lastSync) {
       await Database.put(STORE_NAMES.meta, lastSync, STORE_KEYS.meta.lastSync)
       this.lastSync = lastSync
+      if (fullSync) await Database.put(STORE_NAMES.meta, Date.now(), STORE_KEYS.meta.lastFullSync)
     }
+  }
+
+  /**
+   * Fetches the whole tree list from the API.
+   *
+   * @param loadingIndicator - Whether to show the loading indicator meanwhile.
+   * @return The trees, without the deleted ones, and the response's "Last-Modified" date.
+   */
+  private fetchAllTrees = async (loadingIndicator = true): Promise<[TreeMap, string | null]> => {
+    const response = await window.Arbolado.fetchAPI('/arboles', { loadingIndicator })
+    if (!response.ok) throw new Error('Error al consultar la API: ' + response?.status)
+    const trees: Trees = await response.json()
+    const result: TreeMap = new Map()
+    trees.forEach(tree => {
+      if (tree.deleted === null) result.set(tree.id, tree)
+    })
+    return [result, response.headers.get('last-modified')]
+  }
+
+  /**
+   * Tells whether the cached trees are due to be downloaded again whole.
+   *
+   * @return Promise that resolves true if the last full download is older than FULL_SYNC_INTERVAL or unknown.
+   */
+  private isFullSyncDue = async () => {
+    const lastFullSync = await Database.get<number>(STORE_NAMES.meta, STORE_KEYS.meta.lastFullSync)
+    return lastFullSync === undefined || Date.now() - lastFullSync >= FULL_SYNC_INTERVAL
   }
 
   /**
@@ -136,16 +167,11 @@ export class Datasource {
     let result: TreeMap = new Map()
     if (this.lastSync === undefined) {
       // If the IndexedDB is empty get the trees from the API
-      const response = await window.Arbolado.fetchAPI('/arboles')
-      if (!response.ok) throw new Error('Error al consultar la API: ' + response?.status)
-      const trees: Trees = await response.json()
-      // Remove "deleted" trees from the response
-      const fitleredTrees = trees.filter(tree => tree.deleted === null)
-      // Set each tree into the "result" map
-      fitleredTrees.forEach(tree => result.set(tree.id, tree))
+      const [trees, lastSync] = await this.fetchAllTrees()
+      result = trees
       // Store the trees' map in the IndexedDB without waiting for it, so the map can load meanwhile.
       // A failure here shouldn't prevent the map from loading: we do have data to show.
-      this.storeData(result, response.headers.get("last-modified")).catch(console.error)
+      this.storeData(result, lastSync, true).catch(console.error)
     } else {
       // If the IndexedDB has data get the trees from it
       try {
@@ -168,8 +194,9 @@ export class Datasource {
   }
 
   /**
-   * Gets new trees from the API, updates the IndexedDB store with them and emits `arbolado:trees/update`. While
-   * offline it waits for the connection to come back instead.
+   * Gets new trees from the API, updates the IndexedDB store with them and emits `arbolado:trees/update`. Every
+   * FULL_SYNC_INTERVAL it downloads the whole list again instead, replacing the cached one. While offline it waits for
+   * the connection to come back instead.
    */
   public syncNewTrees = async (): Promise<void> => {
     if (!navigator.onLine) {
@@ -178,6 +205,18 @@ export class Datasource {
       return
     }
     try {
+      if (await this.isFullSyncDue()) {
+        const [trees, lastSync] = await this.fetchAllTrees(false)
+        // Replace the contents of the map in memory, as other callers may hold it
+        const allTrees = await this.allTrees()
+        allTrees.clear()
+        trees.forEach((tree, id) => allTrees.set(id, tree))
+        // The update already succeeded in memory: a storage failure only means it'll be fetched again next time
+        this.storeData(allTrees, lastSync, true).catch(console.error)
+        window.Arbolado.emitEvent(document, "arbolado:trees/update")
+        this.syncErrorShown = false
+        return
+      }
       const lastSync = await Database.get<string>(STORE_NAMES.meta, STORE_KEYS.meta.lastSync)
       const path = lastSync ? `/arboles?fecha=${encodeURIComponent(lastSync)}` : "/arboles"
       const response = await window.Arbolado.fetchAPI(path, { loadingIndicator: false })
