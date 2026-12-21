@@ -1,11 +1,11 @@
 import { defineConfig } from 'vitest/config'
 
-import serviceWorkerPlugin from './scripts/serviceWorkerPlugin'
+import serviceWorkerPlugin from './scripts/serviceWorkerPlugin.ts'
 
 export default defineConfig({
   plugins: [serviceWorkerPlugin()],
   server: {
-    allowedHosts: ["dev.ares.uy"],
+    allowedHosts: ['dev.ares.uy'],
   },
   build: {
     rollupOptions: {
