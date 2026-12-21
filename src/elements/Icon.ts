@@ -22,11 +22,11 @@ import {
   Satellite,
   Scroll,
   Search,
-  SlidersHorizontal,
   Trash,
   Wifi,
   WifiOff,
   X,
+  Settings2,
 } from 'lucide'
 import type { IconNode } from 'lucide'
 
@@ -63,7 +63,7 @@ const icons = {
   'satellite': Satellite,
   'scroll': Scroll,
   'search': Search,
-  'sliders-horizontal': SlidersHorizontal,
+  'settings-2': Settings2,
   'trash': Trash,
   'wifi': Wifi,
   'wifi-off': WifiOff,

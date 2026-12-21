@@ -36,6 +36,18 @@
   justify-content: center;
 }
 
+/* A control button with a visible label next to its icon, as wide as it needs */
+.mapboxgl-ctrl-group button.map-text-btn {
+  color: var(--color-text);
+  font-family: var(--font-family);
+  font-size: .875rem;
+  font-weight: 600;
+  gap: .375rem;
+  padding: 0 .625rem;
+  white-space: nowrap;
+  width: auto;
+}
+
 /* Mapbox controls set a small font size */
 .mapboxgl-ctrl-group arbolado-icon {
   font-size: 1rem;

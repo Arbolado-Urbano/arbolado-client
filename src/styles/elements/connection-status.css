@@ -1,24 +1,29 @@
-/* Under the title in the header, next to the logo: shown when the connection is lost, and for a moment when it comes back */
+/* A badge under the title in the header, next to the logo: shown when the connection is lost, and for a moment when it
+comes back. Out of the flow, so that the title doesn't move */
 .connection-status {
   align-items: center;
-  bottom: .3125rem;
+  border-radius: 50rem;
+  color: var(--color-bg);
   display: none;
-  font-size: .8125rem;
-  font-weight: 500;
+  font-size: .75rem;
+  font-weight: 600;
   gap: .25rem;
-  /* Past the logo and its margin */
+  /* Lined up with the title: past the logo and its margin */
   left: calc(50px + 4px);
   line-height: 1.2;
+  padding: .125rem .5rem;
   position: absolute;
+  /* Under the title, centered on the logo: the brand's top padding, half the logo, half the title's line and a gap */
+  top: calc(.5rem + 25px + .75rem + .125rem);
   white-space: nowrap;
 
-  /* Darker than the alert colors, for 4.5:1 on the header */
+  /* White text on them is 4.5:1 or more */
   &[state='offline'] {
-    color: color-mix(in srgb, var(--color-danger), black 25%);
+    background-color: var(--color-danger);
   }
 
   &[state='restored'] {
-    color: color-mix(in srgb, var(--color-success), black 20%);
+    background-color: var(--color-success);
   }
 
   &[state] {
@@ -31,11 +36,13 @@
   }
 }
 
-/* Make room for it under the title: the title goes up from the logo's bottom to its top */
 .navbar-header {
   position: relative;
+}
 
-  &:has(.connection-status[state]) .navbar-brand img {
-    vertical-align: top;
+/* Windows high contrast mode drops backgrounds: keep the badge's shape */
+@media (forced-colors: active) {
+  .connection-status {
+    border: 1px solid CanvasText;
   }
 }

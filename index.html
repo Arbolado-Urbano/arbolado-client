@@ -82,7 +82,7 @@
     <div class="container-fluid">
       <div class="navbar-header">
         <h1 class="main-title">
-          <a class="navbar-brand pt-2 d-block" href="/">
+          <a class="navbar-brand pt-2" href="/">
             <img src="/imgs/logo.png" alt="" width="50" height="50">
             Arbolado Urbano
           </a>
@@ -151,24 +151,26 @@
         <arbolado-address-lookup class="address-search" js-address-lookup></arbolado-address-lookup>
         <div class="mapboxgl-ctrl-group">
           <button id="filters-menu-btn" type="button" aria-label="Filtros" title="Filtros" js-modal-open="filters" js-filters-btn>
-            <arbolado-icon name="sliders-horizontal"></arbolado-icon>
+            <arbolado-icon name="settings-2"></arbolado-icon>
           </button>
         </div>
       </div>
       <!-- Shown once the map has loaded -->
-      <div class="mapboxgl-ctrl-group d-none" js-tree-list-btn>
+      <!-- Hide for now until we validate the proper way to provide access to keyboard-only users -->
+      <!-- <div class="mapboxgl-ctrl-group d-none" js-tree-list-btn>
         <button type="button" aria-label="Lista de árboles" title="Lista de árboles" js-modal-open="tree-list">
           <arbolado-icon name="list"></arbolado-icon>
         </button>
-      </div>
+      </div> -->
     </div>
 
     <!-- Moved by the map to its bottom right corner -->
     <div hidden>
       <arbolado-geo-btn class="mapboxgl-ctrl mapboxgl-ctrl-group" js-map-geo-btn></arbolado-geo-btn>
       <div class="mapboxgl-ctrl mapboxgl-ctrl-group" js-map-add-tree>
-        <button type="button" aria-label="Agregar árbol" title="Agregar árbol" js-modal-open="add-tree">
+        <button type="button" class="map-text-btn" aria-label="Agregar árbol" js-modal-open="add-tree">
           <arbolado-icon name="map-pin-plus-inside"></arbolado-icon>
+          <span>Agregar árbol</span>
           <arbolado-outbox-badge></arbolado-outbox-badge>
         </button>
       </div>

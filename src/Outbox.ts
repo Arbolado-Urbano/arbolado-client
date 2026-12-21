@@ -83,13 +83,17 @@ export default class Outbox {
   }
 
   /**
-   * Starts sending: now, when the connection comes back and when the page is shown again.
+   * Tells how many trees are waiting, and starts sending: now, when the connection comes back and when the page is
+   * shown again.
    *
    * @return Promise that resolves when the first run ends.
    */
   start() {
     window.addEventListener('online', this.handleOnline)
     document.addEventListener('visibilitychange', this.handleVisibility)
+    // A run only tells the count after sending: offline, or with only refused trees, it wouldn't be told. Queued, so
+    // that it's told before the run's
+    this.queue = this.queue.then(() => this.notify()).catch((error) => console.error(error))
     return this.flush()
   }
 

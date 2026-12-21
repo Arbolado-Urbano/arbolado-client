@@ -13,10 +13,47 @@
   font-weight: 600;
   gap: .5rem;
   padding: .5rem .75rem;
+  transition: background-color .15s ease-in-out;
+
+  /* Flex hides the browser's arrow: a chevron on the right tells it opens, pointing up while open */
+  &::-webkit-details-marker {
+    display: none;
+  }
+
+  &:hover {
+    background-color: var(--color-bg-light);
+  }
 
   &:focus-visible {
     box-shadow: var(--focus-ring);
     outline: 0;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
+}
+
+.outbox__chevron {
+  flex-shrink: 0;
+  margin-left: auto;
+  transition: transform .2s ease-in-out;
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
+}
+
+.outbox[open] {
+  .outbox__summary {
+    background-color: var(--color-primary-subtle);
+    border-bottom-left-radius: 0;
+    border-bottom-right-radius: 0;
+    color: var(--color-primary-text);
+  }
+
+  .outbox__chevron {
+    transform: rotate(-180deg);
   }
 }
 
@@ -67,7 +104,7 @@
 
 /* Number of trees waiting, on the top right corner of the add tree button */
 .outbox-badge {
-  background-color: var(--color-primary-strong);
+  background-color: var(--color-danger);
   border-radius: .5rem;
   box-shadow: 0 0 0 2px var(--color-bg);
   color: var(--color-bg);
@@ -93,7 +130,7 @@
 
 @keyframes outbox-badge-sending {
   from {
-    box-shadow: 0 0 0 2px var(--color-bg), 0 0 0 2px var(--color-primary-strong);
+    box-shadow: 0 0 0 2px var(--color-bg), 0 0 0 2px var(--color-danger);
   }
 
   to {
@@ -105,7 +142,7 @@
 @media (prefers-reduced-motion: reduce) {
   .outbox-badge[sending] {
     animation: none;
-    box-shadow: 0 0 0 2px var(--color-bg), 0 0 0 4px var(--color-primary-strong);
+    box-shadow: 0 0 0 2px var(--color-bg), 0 0 0 4px var(--color-danger);
   }
 }
 

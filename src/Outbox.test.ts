@@ -95,12 +95,16 @@ describe('Outbox', () => {
     expect(window.Arbolado.dataSource.syncNewTrees).toHaveBeenCalled()
   })
 
-  it('waits for the connection to come back', async () => {
+  it('waits for the connection to come back, telling how many trees are waiting', async () => {
     const tree = pendingTree()
     await outbox.add(tree)
     const onLine = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false)
     const fetchMock = mockFetch({ '/aportes': () => ({}) })
+    const change = vi.fn()
+    document.addEventListener('arbolado:outbox/change', change)
     await outbox.start()
+    document.removeEventListener('arbolado:outbox/change', change)
+    expect(change.mock.lastCall?.[0].detail).toEqual({ count: 1 })
     expect(fetchMock).not.toHaveBeenCalled()
     expect(await outbox.list()).toHaveLength(1)
 

@@ -18,7 +18,7 @@ describe('OutboxBadge', () => {
 
   beforeEach(async () => {
     await setupArbolado()
-    document.body.insertAdjacentHTML('beforeend', '<button aria-label="Agregar árbol" title="Agregar árbol"><arbolado-outbox-badge></arbolado-outbox-badge></button>')
+    document.body.insertAdjacentHTML('beforeend', '<button aria-label="Agregar árbol"><span>Agregar árbol</span><arbolado-outbox-badge></arbolado-outbox-badge></button>')
     button = document.querySelector('button')!
     badge = document.querySelector('arbolado-outbox-badge') as OutboxBadge
   })
@@ -28,7 +28,7 @@ describe('OutboxBadge', () => {
     expect(badge.getAttribute('aria-hidden')).toBe('true')
   })
 
-  it('shows how many trees are waiting, also in the button\'s name', () => {
+  it('shows how many trees are waiting, also in the button\'s name and tooltip', () => {
     change(2)
     expect(badge.hidden).toBe(false)
     expect(badge.textContent).toBe('2')
@@ -39,6 +39,7 @@ describe('OutboxBadge', () => {
     change(0)
     expect(badge.hidden).toBe(true)
     expect(button.getAttribute('aria-label')).toBe('Agregar árbol')
+    expect(button.hasAttribute('title')).toBe(false)
   })
 
   it('tells while the trees are being sent', () => {

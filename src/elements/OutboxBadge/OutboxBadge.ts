@@ -59,13 +59,17 @@ export default class OutboxBadge extends HTMLElement {
     this.updateLabel()
   }
 
-  /** Tells the number of trees waiting, and whether they're being sent, in the button's name. */
+  /**
+   * Tells the number of trees waiting, and whether they're being sent, in the button's name. Also in its tooltip, to
+   * explain the number: without trees waiting there's none, the button's text says it all.
+   */
   private updateLabel() {
     if (!this.button) return
     const count = this.count === 1 ? '1 árbol sin enviar' : `${this.count} árboles sin enviar`
     const sending = this.hasAttribute('sending') ? ', enviando' : ''
     const label = this.count ? `${this.label} (${count}${sending})` : this.label
     this.button.setAttribute('aria-label', label)
-    this.button.setAttribute('title', label)
+    if (this.count) this.button.setAttribute('title', label)
+    else this.button.removeAttribute('title')
   }
 }

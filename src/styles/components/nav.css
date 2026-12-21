@@ -87,8 +87,11 @@
   margin-bottom: 0;
 }
 
+/* Logo and title, centered on each other */
 .navbar-brand {
+  align-items: center;
   color: var(--color-primary-strong);
+  display: flex;
   font-size: 1.25rem;
   margin-right: 1rem;
   padding-bottom: .3125rem;
