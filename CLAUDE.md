@@ -33,6 +33,7 @@ No CSS framework: the markup uses Bootstrap-like class names (`btn`, `form-contr
 - Trees are cached in IndexedDB (`src/Database.ts`) and synced by `src/Datasource.ts`. The species list keeps a copy there too, used offline.
 - `src/serviceWorker/sw.ts` keeps the app's files on the device so it opens offline (production only). `scripts/serviceWorkerPlugin.ts` builds it to `/sw.js` and fills in the files to keep; `routes.ts` decides what it answers (never the API). It runs in a worker, so `tsconfig.sw.json` checks it, not `tsconfig.json`.
 - New trees go through `src/Outbox.ts` (`Arbolado.outbox`): stored in IndexedDB first, then sent and retried until the API takes them. Censists' trees use a cookie session opened by validating their code (`POST /usuarios`, with credentials), reopened with a captcha when it expires.
+- Log errors with `Arbolado.logError`, not `console.error`: `src/ErrorReporter.ts` also sends them to the API (`POST /errores`), which only takes them with a censist session. Failed requests aren't sent. Uncaught errors are caught too.
 - Config comes from `VITE_*` env vars in `.env*` files (not committed).
 
 ## Conventions

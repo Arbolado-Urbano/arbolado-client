@@ -71,7 +71,7 @@ export default class OutboxList extends HTMLElement {
     try {
       trees = await window.Arbolado.outbox.list()
     } catch (error) {
-      console.error(error)
+      window.Arbolado.logError(error)
       return
     }
     if (render !== this.renders) return
@@ -147,7 +147,7 @@ export default class OutboxList extends HTMLElement {
       try {
         await window.Arbolado.outbox.remove(tree.uuid)
       } catch (error) {
-        console.error(error)
+        window.Arbolado.logError(error)
         window.Arbolado.alert('danger', 'No se pudo descartar el árbol. Intentá de nuevo.')
       }
     })

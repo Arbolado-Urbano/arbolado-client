@@ -328,7 +328,7 @@ export default class TreeModal extends HTMLElement {
 
       window.Arbolado.emitEvent(this, 'arbolado:tree/displayed', { tree })
     } catch (error) {
-      console.error(error)
+      window.Arbolado.logError(error)
       window.Arbolado.alert('danger', 'No se pudo cargar el árbol. Revisá tu conexión a internet e intentá de nuevo.')
     }
   }

@@ -160,7 +160,7 @@ export class Datasource {
     try {
       this.lastSync = await Database.get<string>(STORE_NAMES.meta, STORE_KEYS.meta.lastSync)
     } catch (error) {
-      console.error(error)
+      window.Arbolado.logError(error)
     }
     // Check for "lastSync" instead of "result" beacuse tree list may be there but incomplete
     // "lastSync" gets stored after the tree list has been successfully stored
@@ -171,7 +171,7 @@ export class Datasource {
       result = trees
       // Store the trees' map in the IndexedDB without waiting for it, so the map can load meanwhile.
       // A failure here shouldn't prevent the map from loading: we do have data to show.
-      this.storeData(result, lastSync, true).catch(console.error)
+      this.storeData(result, lastSync, true).catch(window.Arbolado.logError)
     } else {
       // If the IndexedDB has data get the trees from it
       try {
@@ -181,7 +181,7 @@ export class Datasource {
         }
         this.syncNewTrees()
       } catch (error) {
-        console.error(error)
+        window.Arbolado.logError(error)
         window.Arbolado.alert('danger', 'No se pudo leer el listado de árboles guardado en este dispositivo. Recargá la página para intentar de nuevo.')
       }
     }
@@ -212,7 +212,7 @@ export class Datasource {
         allTrees.clear()
         trees.forEach((tree, id) => allTrees.set(id, tree))
         // The update already succeeded in memory: a storage failure only means it'll be fetched again next time
-        this.storeData(allTrees, lastSync, true).catch(console.error)
+        this.storeData(allTrees, lastSync, true).catch(window.Arbolado.logError)
         window.Arbolado.emitEvent(document, "arbolado:trees/update")
         this.syncErrorShown = false
         return
@@ -232,12 +232,12 @@ export class Datasource {
           }
         })
         // The update already succeeded in memory: a storage failure only means it'll be fetched again next time
-        this.storeData(allTrees, response.headers.get("last-modified")).catch(console.error)
+        this.storeData(allTrees, response.headers.get("last-modified")).catch(window.Arbolado.logError)
         window.Arbolado.emitEvent(document, "arbolado:trees/update")
       }
       this.syncErrorShown = false
     } catch (error) {
-      console.error(error)
+      window.Arbolado.logError(error)
       if (!navigator.onLine) {
         // The connection dropped while syncing: the header already tells, so just try again when it's back
         window.addEventListener('online', this.syncNewTrees, { once: true })

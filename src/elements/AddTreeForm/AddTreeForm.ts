@@ -455,7 +455,7 @@ export default class AddTreeForm extends HTMLElement {
             // Opens the census session the trees are sent with
             response = await window.Arbolado.outbox.validateCode(this.codeInput.value, token, this.rememberInput.checked)
           } catch (error) {
-            console.error(error)
+            window.Arbolado.logError(error)
             window.Arbolado.alert('danger', AddTreeForm.requestErrorText(error))
             return
           }
@@ -478,7 +478,7 @@ export default class AddTreeForm extends HTMLElement {
             this.censusSlug = slug
             if (lat && lng) this.mapCenter = { lat, lng }
           } catch (error) {
-            console.error(error)
+            window.Arbolado.logError(error)
             window.Arbolado.alert('danger', AddTreeForm.codeServerErrorText)
             return
           }
@@ -562,7 +562,7 @@ export default class AddTreeForm extends HTMLElement {
    * @return Promise that resolves when it's done.
    */
   private queueDraftOperation(operation: () => Promise<unknown>) {
-    this.draftQueue = this.draftQueue.then(operation).catch((error) => console.error(error))
+    this.draftQueue = this.draftQueue.then(operation).catch((error) => window.Arbolado.logError(error))
     return this.draftQueue
   }
 
@@ -629,7 +629,7 @@ export default class AddTreeForm extends HTMLElement {
       const photos = await Database.get<DraftPhotos>(STORE_NAMES.drafts, STORE_KEYS.drafts.addTreePhotos)
       return { draft, photos }
     } catch (error) {
-      console.error(error)
+      window.Arbolado.logError(error)
     }
   }
 
@@ -763,7 +763,7 @@ export default class AddTreeForm extends HTMLElement {
     try {
       return await captcha.getToken()
     } catch (error) {
-      console.error(error)
+      window.Arbolado.logError(error)
       window.Arbolado.alert('danger', AddTreeForm.captchaErrorText)
       return null
     }
@@ -1052,7 +1052,7 @@ export default class AddTreeForm extends HTMLElement {
     try {
       response = await window.Arbolado.uploadAPI('/identificar', body, { loadingText: 'Identificando la especie' })
     } catch (error) {
-      console.error(error)
+      window.Arbolado.logError(error)
       this.showSpeciesAutoError(AddTreeForm.requestErrorText(error))
       return
     }
@@ -1069,7 +1069,7 @@ export default class AddTreeForm extends HTMLElement {
         throw new Error('No JSON response from PlantNet')
       }
     } catch (error) {
-      console.error(error)
+      window.Arbolado.logError(error)
       this.showSpeciesAutoError(AddTreeForm.autoSpeciesErrorText)
     }
   }
@@ -1232,7 +1232,7 @@ export default class AddTreeForm extends HTMLElement {
     try {
       await outbox.add(tree)
     } catch (error) {
-      console.error(error)
+      window.Arbolado.logError(error)
       window.Arbolado.alert('danger', 'No se pudo guardar el árbol en este dispositivo. Intentá de nuevo: los datos que cargaste siguen en el formulario.', 0)
       return
     }

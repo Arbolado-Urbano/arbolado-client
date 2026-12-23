@@ -60,6 +60,11 @@ export default class Outbox {
   captchaToken?: (loadingIndicator: boolean) => Promise<string | null>
   /** Code of the session opened from this page, while it's believed to be open. */
   private sessionCode?: string
+  /** Whether this page opened a census session that's believed to be still open. */
+  get hasSession() {
+    return this.sessionCode !== undefined
+  }
+
   /** Runs, one after the other. */
   private queue: Promise<unknown> = Promise.resolve()
   /** Number of retries in a row, to pick the next wait. */
@@ -93,7 +98,7 @@ export default class Outbox {
     document.addEventListener('visibilitychange', this.handleVisibility)
     // A run only tells the count after sending: offline, or with only refused trees, it wouldn't be told. Queued, so
     // that it's told before the run's
-    this.queue = this.queue.then(() => this.notify()).catch((error) => console.error(error))
+    this.queue = this.queue.then(() => this.notify()).catch((error) => window.Arbolado.logError(error))
     return this.flush()
   }
 
@@ -172,7 +177,7 @@ export default class Outbox {
    */
   flush(options: FlushOptions = {}) {
     const run = this.queue.then(() => this.run(options))
-    this.queue = run.catch((error) => console.error(error))
+    this.queue = run.catch((error) => window.Arbolado.logError(error))
     return run
   }
 
@@ -299,7 +304,7 @@ export default class Outbox {
       }
       return Outbox.result(response)
     } catch (error) {
-      console.error(error)
+      window.Arbolado.logError(error)
       return { status: 'queued', error }
     }
   }
@@ -315,7 +320,7 @@ export default class Outbox {
     try {
       return await this.captchaToken(options.loadingIndicator ?? false) ?? { status: 'captcha', failed: false }
     } catch (error) {
-      console.error(error)
+      window.Arbolado.logError(error)
       return { status: 'captcha', failed: true }
     }
   }
@@ -353,7 +358,11 @@ export default class Outbox {
     body.set('captcha', captcha)
     body.set('remember', remember ? '1' : '0')
     const response = await window.Arbolado.fetchAPI('/usuarios', { method: 'POST', body, credentials: 'include', loadingIndicator })
-    if (response.ok) this.sessionCode = code
+    if (response.ok) {
+      this.sessionCode = code
+      // Errors kept from before can be sent now
+      window.Arbolado.errors.send()
+    }
     return response
   }
 
@@ -368,7 +377,7 @@ export default class Outbox {
     try {
       await window.Arbolado.fetchAPI('/sesion', { method: 'DELETE', credentials: 'include', loadingIndicator: false })
     } catch (error) {
-      console.error(error)
+      window.Arbolado.logError(error)
     }
   }
 

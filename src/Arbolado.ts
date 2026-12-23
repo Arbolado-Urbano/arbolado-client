@@ -8,6 +8,7 @@ import Modal from './elements/Modal'
 import { Datasource } from './Datasource'
 import { Database, STORE_KEYS, STORE_NAMES } from './Database'
 import Outbox from './Outbox'
+import ErrorReporter from './ErrorReporter'
 
 type EventDetail<T> = T extends CustomEvent<infer D> ? D : T extends Event ? void : never
 
@@ -58,6 +59,8 @@ export default class Arbolado {
   dataSource = new Datasource()
   /** Trees waiting to be sent. */
   outbox = new Outbox()
+  /** Reports errors to the API: only censists' are taken, those whose code is remembered or who opened a session. */
+  errors = new ErrorReporter(() => this.outbox.hasSession || !!localStorage.getItem('code'))
   /** URL last pushed or navigated to, to tell real URL changes from history entries that only modals add. */
   private url = window.location.href
   /** Number of tasks currently loading: the loader stays visible until all of them are done. */
@@ -72,6 +75,15 @@ export default class Arbolado {
     document.addEventListener('keydown', this.handleEsc.bind(this))
     window.addEventListener('popstate', this.handlePopState)
     this.overlay.addEventListener('click', () => this.emitEvent(document, 'arbolado:overlay/click'))
+  }
+
+  /**
+   * Logs an error to the console and reports it to the API. Use it instead of `console.error`.
+   *
+   * @param error - The error.
+   */
+  logError = (error: unknown) => {
+    this.errors.report(error)
   }
 
   ready = (fn: () => any) => {
@@ -274,7 +286,7 @@ export default class Arbolado {
         if (!response.ok) throw new Error(await response.text())
         const list: Species[] | undefined = await response.json()
         species = list?.filter(species => !!species.url && !!species.nombre_cientifico) ?? []
-        Database.put(STORE_NAMES.meta, species, STORE_KEYS.meta.species).catch(console.error)
+        Database.put(STORE_NAMES.meta, species, STORE_KEYS.meta.species).catch(this.logError)
       } catch (fetchError) {
         error = fetchError
       }
@@ -286,7 +298,7 @@ export default class Arbolado {
     } else {
       this.alert('danger', 'No se pudo cargar el listado de especies. Recargá la página para intentar de nuevo.')
     }
-    if (error) console.error(error)
+    if (error) this.logError(error)
     this.setLoading(false)
   }
 
@@ -396,7 +408,7 @@ export default class Arbolado {
       this.dataSource.filters = { sourceUrl }
       window.scrollTo({ top: 0, behavior: 'smooth' }) // Scroll up to the map (for mobile)
     } catch (error) {
-      console.error(error)
+      this.logError(error)
     }
   }
 
@@ -417,7 +429,7 @@ export default class Arbolado {
       const response = await this.fetch(url, { headers, loadingIndicator: false })
       return await response.json()
     } catch (error) {
-      console.error(error)
+      this.logError(error)
       this.alert('danger', 'No se pudo buscar la dirección. Revisá tu conexión a internet e intentá de nuevo.')
     }
   }

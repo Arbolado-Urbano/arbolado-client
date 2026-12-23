@@ -90,7 +90,7 @@ export default class MapElement extends HTMLElement {
         this.whileLoading(async () => {
           await this.showTrees(false)
           await this.addLayers()
-        }).catch(console.error)
+        }).catch(window.Arbolado.logError)
       })
     })
 
@@ -106,7 +106,7 @@ export default class MapElement extends HTMLElement {
       const clusterId = features[0].toJSON().properties.cluster_id
       this.map.getSource<GeoJSONSource>(SOURCE_ID)?.getClusterExpansionZoom(clusterId, (error, zoom) => {
         if (error) {
-          console.error(error)
+          window.Arbolado.logError(error)
           return
         }
         const zoomLevel = zoom ? zoom + 2 : undefined
@@ -222,7 +222,7 @@ export default class MapElement extends HTMLElement {
         await this.addLayers()
       })
     } catch (err) {
-      console.error(err)
+      window.Arbolado.logError(err)
     }
   }
 }

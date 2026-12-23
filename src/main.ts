@@ -33,6 +33,8 @@ declare global {
 }
 
 window.Arbolado = new Arbolado()
+// Report uncaught errors to the API, and send the ones kept from before
+window.Arbolado.errors.start()
 
 // Define custom elements. Icon, Modal and Captcha go first: other elements render them in their templates
 customElements.define('arbolado-icon', Icon)
@@ -56,7 +58,7 @@ window.Arbolado.outbox.start()
 // Keep the app's files on the device, so it opens without a connection (see src/serviceWorker/sw.ts). Once the page
 // has loaded, not to compete with it on slow connections. Not in development, where Vite serves the files
 if (import.meta.env.PROD && 'serviceWorker' in navigator) {
-  window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(console.error))
+  window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(window.Arbolado.logError))
 }
 
 window.Arbolado.ready(() => {
