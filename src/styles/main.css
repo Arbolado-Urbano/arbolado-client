@@ -1,8 +1,11 @@
-/* Page layout: the top bar, then the map filling the rest of the viewport */
+/*
+  Page layout: the top bar, then the map filling the rest of the viewport. dvh follows mobile browsers' address bar
+  (vh is the height with it hidden, so the bottom of the map would be cut off while it shows)
+*/
 body {
   display: flex;
   flex-direction: column;
-  height: 100vh;
+  height: 100dvh;
 }
 
 .main {
