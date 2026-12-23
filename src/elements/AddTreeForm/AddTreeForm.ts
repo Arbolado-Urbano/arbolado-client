@@ -132,6 +132,8 @@ export default class AddTreeForm extends HTMLElement {
   private endSentText!: HTMLElement
   /** End step's text when the tree was kept to be sent later. */
   private endQueuedText!: HTMLElement
+  /** UUID of the tree the end step says was kept to be sent later, if any: it says it was sent once it is. */
+  private queuedTree?: string
   /** Species photos input, for identification. */
   private speciesImagesInput!: HTMLInputElement
   /** Species photos camera input, for identification. */
@@ -300,6 +302,8 @@ export default class AddTreeForm extends HTMLElement {
       this.codeInput.setAttribute('required', 'true')
     })
 
+    // Phone keyboards and autocorrect can add spaces around the code
+    this.codeInput.addEventListener('change', () => { this.codeInput.value = this.codeInput.value.trim() })
     this.speciesImagesInput.addEventListener('change', () => this.processSpeciesImages(this.speciesImagesInput))
     this.speciesImagesCameraInput.addEventListener('change', () => this.processSpeciesImages(this.speciesImagesCameraInput))
     this.imagesInput.addEventListener('change', () => this.processImages(this.imagesInput))
@@ -331,6 +335,13 @@ export default class AddTreeForm extends HTMLElement {
       if (document.visibilityState === 'hidden') this.saveDraft()
     })
     this.modal.addEventListener('arbolado:modal/close', () => this.saveDraft())
+    // The tree kept to be sent later was sent in the background: the end step says so instead
+    document.addEventListener('arbolado:outbox/sent', ({ detail }) => {
+      if (!this.queuedTree || !detail.uuids.includes(this.queuedTree)) return
+      this.queuedTree = undefined
+      this.endSentText.classList.remove('d-none')
+      this.endQueuedText.classList.add('d-none')
+    })
 
     this.modal.addEventListener('arbolado:modal/open', async () => {
       if (this.step.index !== 0 || !this.draftNotice.classList.contains('d-none')) return
@@ -1134,6 +1145,9 @@ export default class AddTreeForm extends HTMLElement {
    */
   private static submitErrorText(status: number) {
     switch (status) {
+      case 401:
+        // The session opened for the code didn't let it send the tree
+        return 'No se pudo guardar el árbol porque el servidor no aceptó tu código de censista. Pedile ayuda a quien coordina el censo.'
       case 404:
         // The species chosen from the list doesn't exist anymore
         return 'No se pudo guardar el árbol porque la especie elegida ya no está en el listado. Elegí otra o escribila a mano.'
@@ -1239,6 +1253,7 @@ export default class AddTreeForm extends HTMLElement {
       }
       this.endSentText.classList.toggle('d-none', result.status !== 'sent')
       this.endQueuedText.classList.toggle('d-none', result.status === 'sent')
+      this.queuedTree = result.status === 'queued' ? tree.uuid : undefined
       this.deleteDraft()
       await this.goStep(this.step.index + 1)
       return

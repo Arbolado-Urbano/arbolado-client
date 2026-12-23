@@ -245,6 +245,14 @@ describe('Outbox', () => {
       expect(await outbox.list()).toEqual([])
     })
 
+    it('keeps the tree with an error when the session just opened for its code is refused too', async () => {
+      const tree = censistTree()
+      await outbox.add(tree)
+      mockFetch({ '/usuarios': () => ({ slug: 'cihe' }), '/arboles': () => new Response('', { status: 401 }) })
+      expect((await outbox.flush()).get(tree.uuid)).toEqual({ status: 'refused', reason: 401 })
+      expect((await outbox.list())[0].error).toContain('no aceptó tu código de censista')
+    })
+
     it('keeps the tree when its code doesn\'t exist anymore', async () => {
       const tree = censistTree()
       await outbox.add(tree)

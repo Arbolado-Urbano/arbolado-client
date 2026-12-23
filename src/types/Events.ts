@@ -33,6 +33,8 @@ export type ArboladoEventMap = {
   'arbolado:trees/update': CustomEvent<void>
   /** The trees waiting to be sent changed: how many there are now. */
   'arbolado:outbox/change': CustomEvent<{ count: number }>
+  /** A run sent trees, by UUID: the API has them. */
+  'arbolado:outbox/sent': CustomEvent<{ uuids: string[] }>
   /** A run started or stopped sending trees. */
   'arbolado:outbox/sending': CustomEvent<{ sending: boolean }>
 }

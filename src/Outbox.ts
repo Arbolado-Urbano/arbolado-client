@@ -237,8 +237,12 @@ export default class Outbox {
       }
     }
     if (closeSession) await this.closeSession()
-    // Show the new trees on the map
-    if ([...results.values()].some(({ status }) => status === 'sent')) window.Arbolado.dataSource.syncNewTrees()
+    const sent = [...results].filter(([, { status }]) => status === 'sent').map(([uuid]) => uuid)
+    if (sent.length) {
+      window.Arbolado.emitEvent(document, 'arbolado:outbox/sent', { uuids: sent })
+      // Show the new trees on the map
+      window.Arbolado.dataSource.syncNewTrees()
+    }
     if (stopped) this.scheduleRetry()
     else this.retries = 0
     await this.notify()
@@ -290,6 +294,8 @@ export default class Outbox {
         const failure = await this.openSession(tree, options)
         if (failure) return failure
         response = await this.upload(tree, options)
+        // Refused with the session just opened for its code: it would fail the same way on every run
+        if (response.status === 401) return { status: 'refused', reason: 401 }
       }
       return Outbox.result(response)
     } catch (error) {
@@ -413,6 +419,8 @@ export default class Outbox {
     switch (reason) {
       case 'code':
         return 'Tu código de censista ya no es válido. Pedile ayuda a quien coordina el censo.'
+      case 401:
+        return 'El servidor no aceptó tu código de censista. Pedile ayuda a quien coordina el censo.'
       case 404:
         return 'La especie elegida ya no está en el listado.'
       case 409:

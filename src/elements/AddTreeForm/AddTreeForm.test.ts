@@ -960,6 +960,26 @@ describe('AddTreeForm', () => {
       expect(tree.summary).toEqual([['Especie', 'Jacarandá (Jacaranda mimosifolia)'], ['Coordenadas', '-34.6, -58.4']])
     })
 
+    it('says the kept tree was sent once the outbox sends it', async () => {
+      const rendered = await render()
+      const { form } = rendered
+      await fillContributor(form)
+      await fillLocation(rendered)
+      await fillSpecies(form)
+      mockFetch({ '/aportes': () => new Response('', { status: 500 }) })
+      await send(form)
+      expect(hidden(form, '[js-end-queued]')).toBe(false)
+
+      // Another tree sent doesn't change it
+      window.Arbolado.emitEvent(document, 'arbolado:outbox/sent', { uuids: ['other'] })
+      expect(hidden(form, '[js-end-queued]')).toBe(false)
+
+      mockFetch({ '/aportes': () => ({}) })
+      await window.Arbolado.outbox.flush()
+      expect(hidden(form, '[js-end-queued]')).toBe(true)
+      expect(hidden(form, '[js-end-sent]')).toBe(false)
+    })
+
     it('sends the tree once when "send" is tapped twice', async () => {
       const rendered = await render()
       const { form } = rendered
